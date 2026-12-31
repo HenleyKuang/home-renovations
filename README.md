@@ -1,5 +1,7 @@
 # Home 3D Model & Renovation Hub
 
+> **Live Interactive 3D Home & Renovation Hub:** [**https://henleykuang.github.io/home-renovations/**](https://henleykuang.github.io/home-renovations/)
+
 Interactive true-to-scale **2-story Three.js PBR 3D home model** (`1 unit = 1 inch`), calibrated 2D architectural floor plans, sanitized before/after room photography, and complete DIY renovation project dossiers.
 
 ## Included Interactive Modules
