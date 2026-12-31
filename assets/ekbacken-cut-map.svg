@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 314" width="880" height="314" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+  <rect x="0.5" y="0.5" width="879" height="313" rx="10" fill="#ffffff" stroke="#e2e8f0" stroke-width="1" />
+
+  <text x="24" y="28" font-size="14" font-weight="700" fill="#0f172a">IKEA EKBACKEN Cut Map (98" × 25 5/8" × 1 1/8")</text>
+  <text x="856" y="28" text-anchor="end" font-size="12" font-weight="500" fill="#64748b">Step 1: 6.5" Circular Saw Rip • Step 2: DWS779 12" Miter Saw (13.75" slide)</text>
+  <line x1="20" y1="38" x2="860" y2="38" stroke="#f1f5f9" stroke-width="1.2" />
+
+  <text x="28" y="56" font-size="12.5" font-weight="700" fill="#0f172a">Half-Strip A (98" × 12.75") — Left Top + Left Waterfall</text>
+  <rect x="28" y="64" width="588.8" height="66" fill="#f6eedb" stroke="#b38e42" stroke-width="1.6" />
+  <text x="322.4" y="91" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">Top Half: 70.03" × 12.75"</text>
+  <text x="322.4" y="110" text-anchor="middle" font-size="11.5" fill="#64748b">90° square @ center seam • 45° bevel @ left outer tip • factory finished front edge</text>
+
+  <rect x="616.8" y="64" width="207.9" height="66" fill="#e8effa" stroke="#4b73b8" stroke-width="1.6" />
+  <text x="720.7" y="91" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f172a">Waterfall: 24.73"</text>
+  <text x="720.7" y="110" text-anchor="middle" font-size="11.5" fill="#4b73b8" font-weight="600">45° bevel on DWS779</text>
+
+  <rect x="824.7" y="64" width="27.3" height="66" fill="#f8fafc" stroke="#94a3b8" stroke-dasharray="4 3" stroke-width="1.3" />
+  <text x="838.3" y="101" text-anchor="middle" font-size="11" font-weight="600" fill="#64748b">3.1"</text>
+
+  <line x1="28" y1="147" x2="852" y2="147" stroke="#dc2626" stroke-dasharray="7 4" stroke-width="1.6" />
+  <rect x="195.0" y="136" width="490" height="22" rx="4" fill="#ffffff" />
+  <text x="440.0" y="151" text-anchor="middle" font-size="11.5" font-weight="700" fill="#dc2626">Cut #1 ("Hotdog"): Center 98" rip w/ 6.5" Circular Saw (1/8" kerf = two 12.75" strips)</text>
+
+  <text x="28" y="176" font-size="12.5" font-weight="700" fill="#0f172a">Half-Strip B (98" × 12.75", rotated 180°) — Right Top + Right Waterfall</text>
+  <rect x="28" y="184" width="588.8" height="66" fill="#f6eedb" stroke="#b38e42" stroke-width="1.6" />
+  <text x="322.4" y="211" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">Top Half: 70.03" × 12.75"</text>
+  <text x="322.4" y="230" text-anchor="middle" font-size="11.5" fill="#64748b">Rotate 180° so factory long edge faces front! • 12.75" fits DWS779 13.75" slide (+1" spare)</text>
+
+  <rect x="616.8" y="184" width="207.9" height="66" fill="#e8effa" stroke="#4b73b8" stroke-width="1.6" />
+  <text x="720.7" y="211" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f172a">Waterfall: 24.73"</text>
+  <text x="720.7" y="230" text-anchor="middle" font-size="11.5" fill="#4b73b8" font-weight="600">45° bevel on DWS779</text>
+
+  <rect x="824.7" y="184" width="27.3" height="66" fill="#f8fafc" stroke="#94a3b8" stroke-dasharray="4 3" stroke-width="1.3" />
+  <text x="838.3" y="221" text-anchor="middle" font-size="11" font-weight="600" fill="#64748b">3.1"</text>
+
+  <line x1="20" y1="288" x2="860" y2="288" stroke="#f1f5f9" stroke-width="1.2" />
+  <text x="24" y="305" font-size="12" font-weight="600" fill="#2e8540">94.75" used per 98" strip (~3.1" spare end per strip for 45° test bevels)</text>
+  <text x="856" y="305" text-anchor="end" font-size="12" fill="#64748b">Outer span w/ 2 waterfalls: <tspan font-weight="700" fill="#0f172a">140.00"–140.05"</tspan> (height: <tspan font-weight="700" fill="#0f172a">24.73"</tspan>)</text>
+</svg>

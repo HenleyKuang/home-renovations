@@ -1,0 +1,2376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Living Room Media Wall — Interactive 3D &amp; EKBACKEN Cut Planner</title>
+  <link rel="icon" href="data:," />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --card: #f8fafc;
+      --border: #e2e8f0;
+      --foreground: #0f172a;
+      --muted: #64748b;
+      --primary: #4b73b8;
+      --primary-fg: #ffffff;
+      --oak: #b38e42;
+      --oak-fill: #f6eedb;
+      --panel-stroke: #7c3aed;
+      --panel-fill: #ddd6fe;
+      --panel-slat: #c4b5fd;
+      --success: #2e8540;
+      --error: #dc2626;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 18px 22px 28px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--foreground);
+      line-height: 1.45;
+    }
+
+    @media (max-width: 640px) {
+      body {
+        padding: 12px 10px 20px;
+      }
+    }
+
+    /* Full-width responsive dashboard */
+    .page {
+      width: 100%;
+      max-width: 100%;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .top-workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 430px;
+      gap: 18px;
+      align-items: stretch;
+    }
+
+    @media (max-width: 1180px) {
+      .top-workspace {
+        grid-template-columns: minmax(0, 1fr) 370px;
+      }
+    }
+
+    @media (max-width: 920px) {
+      .top-workspace {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    .bottom-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr);
+      gap: 18px;
+      align-items: start;
+    }
+
+    @media (max-width: 1220px) {
+      .bottom-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    .container {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px 20px;
+      box-shadow: 0 6px 24px rgba(15, 23, 42, 0.05);
+      min-width: 0;
+    }
+
+    .viewer-card {
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    h1, h2 {
+      font-size: 1.1rem;
+      margin: 0;
+      font-weight: 700;
+      color: var(--foreground);
+    }
+
+    .subtitle {
+      font-size: 0.81rem;
+      color: var(--muted);
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 11px;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.82rem;
+    }
+
+    .tabs, .btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    button.tab, button.pill-btn {
+      cursor: pointer;
+      border-radius: 6px;
+      padding: 6px 11px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      transition: all 0.15s ease;
+    }
+
+    button.tab:hover, button.pill-btn:hover {
+      border-color: #cbd5e1;
+      color: var(--foreground);
+    }
+
+    button.tab.active, button.pill-btn.active {
+      background: var(--primary);
+      color: var(--primary-fg);
+      border-color: var(--primary);
+    }
+
+    button.pill-btn.accent-active {
+      background: #9a6b16;
+      color: #ffffff;
+      border-color: #9a6b16;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--muted);
+    }
+
+    select {
+      background: var(--surface);
+      color: var(--foreground);
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      padding: 4px 8px;
+      font-size: 0.8rem;
+    }
+
+    input[type="range"] {
+      width: 104px;
+      accent-color: var(--primary);
+    }
+
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-weight: 700;
+      color: var(--foreground);
+    }
+
+    /* Unobstructed 3D Viewport */
+    .viewport-wrap {
+      position: relative;
+      width: 100%;
+      flex: 1 1 auto;
+      min-height: 550px;
+      height: 550px;
+      margin-top: 12px;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: #e9eef5;
+      touch-action: none;
+    }
+
+    @media (max-width: 640px) {
+      .viewport-wrap {
+        min-height: 380px;
+        height: 380px;
+      }
+    }
+
+    #three-canvas-container {
+      width: 100%;
+      height: 100%;
+    }
+
+    .hud-hint {
+      position: absolute;
+      left: 12px;
+      bottom: 12px;
+      background: rgba(15, 23, 42, 0.76);
+      color: #f8fafc;
+      backdrop-filter: blur(6px);
+      padding: 6px 11px;
+      border-radius: 7px;
+      font-size: 0.75rem;
+      pointer-events: none;
+      max-width: calc(100% - 24px);
+    }
+
+    .labels-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    .label-3d {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      background: rgba(15, 23, 42, 0.86);
+      color: #ffffff;
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 5px;
+      white-space: nowrap;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+    }
+
+    /* Dedicated Right-Hand Item & Real Photo Inspector */
+    .inspector-card {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .item-chip-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .item-chip {
+      cursor: pointer;
+      font-size: 0.74rem;
+      font-weight: 600;
+      padding: 5px 9px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--muted);
+      transition: all 0.14s ease;
+    }
+
+    .item-chip:hover {
+      border-color: #cbd5e1;
+      color: var(--foreground);
+    }
+
+    .item-chip.active {
+      background: var(--primary);
+      color: var(--primary-fg);
+      border-color: var(--primary);
+    }
+
+    .product-stage {
+      position: relative;
+      width: 100%;
+      height: 246px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      padding: 8px;
+    }
+
+    .product-stage img {
+      max-width: 100%;
+      max-height: 100%;
+      width: auto;
+      height: auto;
+      object-fit: contain;
+      border-radius: 6px;
+      transition: opacity 0.15s ease;
+    }
+
+    .photo-caption-pill {
+      position: absolute;
+      left: 10px;
+      bottom: 10px;
+      background: rgba(15, 23, 42, 0.78);
+      color: #ffffff;
+      font-size: 0.7rem;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 999px;
+      backdrop-filter: blur(4px);
+    }
+
+    .thumb-row {
+      display: flex;
+      gap: 7px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+    }
+
+    .thumb-btn {
+      cursor: pointer;
+      width: 54px;
+      height: 54px;
+      flex: 0 0 auto;
+      border-radius: 7px;
+      border: 2px solid var(--border);
+      background: #ffffff;
+      padding: 3px;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: border-color 0.14s ease, transform 0.14s ease;
+    }
+
+    .thumb-btn:hover {
+      border-color: #94a3b8;
+    }
+
+    .thumb-btn.active {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 2px rgba(75, 115, 184, 0.18);
+    }
+
+    .thumb-btn img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      border-radius: 4px;
+    }
+
+    .insp-header-block {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .insp-category {
+      font-size: 0.71rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--primary);
+    }
+
+    .insp-title {
+      font-size: 1.0rem;
+      font-weight: 700;
+      margin: 2px 0 0;
+      color: var(--foreground);
+      line-height: 1.3;
+    }
+
+    .store-link {
+      flex: 0 0 auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--primary);
+      text-decoration: none;
+      background: #eef3fb;
+      border: 1px solid #cddbf0;
+      padding: 5px 10px;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+
+    .store-link:hover {
+      background: #e1ebf8;
+    }
+
+    .specs-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .spec-pill {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+    }
+
+    .spec-pill .k {
+      display: block;
+      font-size: 0.69rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: var(--muted);
+      margin-bottom: 2px;
+    }
+
+    .spec-pill .v {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--foreground);
+    }
+
+    .insp-notes {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--primary);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 0.8rem;
+      color: var(--foreground);
+    }
+
+    .insp-notes p {
+      margin: 0;
+      color: var(--muted);
+    }
+
+    .insp-notes strong {
+      color: var(--foreground);
+    }
+
+    /* 2D Diagram */
+    #diagram-wrap {
+      width: 100%;
+      overflow-x: auto;
+      padding: 14px 0 8px;
+    }
+
+    svg {
+      width: 100%;
+      min-width: 600px;
+      display: block;
+    }
+
+    .status-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .ok { color: var(--success); font-weight: 600; }
+    .err { color: var(--error); font-weight: 600; }
+    .strong { color: var(--foreground); font-weight: 700; }
+
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .spec-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 11px 13px;
+      font-size: 0.8rem;
+    }
+
+    .spec-card h3 {
+      margin: 0 0 4px;
+      font-size: 0.84rem;
+      color: var(--foreground);
+    }
+
+    .spec-card p {
+      margin: 0;
+      color: var(--muted);
+    }
+
+    .hero-img-wrap {
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: var(--card);
+    }
+
+    .hero-img-wrap img {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-top: 12px;
+      font-size: 0.77rem;
+    }
+
+    .badge {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 4px 11px;
+      color: var(--muted);
+    }
+
+    .badge strong {
+      color: var(--foreground);
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+
+    <!-- Top Full-Width Split Workspace: Left 3D Model + Right Real-Photo Product Inspector -->
+    <div class="top-workspace">
+
+      <!-- Left: Unobstructed Interactive 3D Build Explorer -->
+      <div class="container viewer-card">
+        <header>
+          <div>
+            <h1><a href="../index.html" style="color:#4b73b8;text-decoration:none;font-weight:600;">← Whole-Home 3D Hub</a> &middot; Living Room Media Wall 3D Build Model</h1>
+            <span class="subtitle">True-to-scale WebGL model (1 unit = 1 inch) • Click any 3D part to view its real product photo &amp; cut specs on the right</span>
+          </div>
+        </header>
+
+        <!-- Live Build Configuration Controls -->
+        <div class="toolbar">
+          <div class="controls">
+            <label>
+              Wall W:
+              <input id="inp-wallw" type="range" min="139.5" max="141.0" step="0.125" value="140.75" />
+              <span id="lbl-wallw" class="mono">140.75"</span>
+            </label>
+            <label>
+              Panels:
+              <select id="sel-panels">
+                <option value="2" selected>2-Pack (48" W)</option>
+                <option value="1">1 Panel (24" W)</option>
+              </select>
+            </label>
+            <label>
+              TV:
+              <select id="sel-tv">
+                <option value="55">55" (48.5"×28.0")</option>
+                <option value="65" selected>65" onn. Fresco (59.1"×34.5")</option>
+                <option value="75">75" (65.8"×37.7")</option>
+                <option value="85">85" (74.6"×42.7")</option>
+              </select>
+            </label>
+            <label>
+              Waterfalls:
+              <select id="sel-joint">
+                <option value="both" selected>Both Sides (140.05" W)</option>
+                <option value="one">Left Only (138.92" W)</option>
+              </select>
+            </label>
+          </div>
+        </div>
+
+        <!-- 3D Camera & Assembly Action Bar -->
+        <div class="toolbar" style="padding-top: 10px; border-bottom: none; padding-bottom: 0;">
+          <div class="btn-group">
+            <button class="pill-btn active" id="cam-perspective" data-cam="perspective">3/4 Room View</button>
+            <button class="pill-btn" id="cam-front" data-cam="front">Front Elevation</button>
+            <button class="pill-btn" id="cam-miter" data-cam="miter">45° Waterfall Miter</button>
+            <button class="pill-btn" id="cam-top" data-cam="top">Top-Down</button>
+          </div>
+          <div class="btn-group">
+            <button class="pill-btn" id="btn-explode">Explode Cut Pieces</button>
+            <button class="pill-btn" id="btn-doors">Open Flap Doors</button>
+            <button class="pill-btn active" id="btn-led">LED Backlight</button>
+            <button class="pill-btn" id="btn-art">Swap TV Art</button>
+          </div>
+        </div>
+
+        <!-- Unobstructed WebGL Canvas -->
+        <div class="viewport-wrap">
+          <div id="three-canvas-container"></div>
+          <div id="labels-layer" class="labels-layer hidden"></div>
+          <div class="hud-hint">Left-drag: Orbit • Right-drag: Pan • Scroll/Pinch: Zoom • Click any 3D item to inspect</div>
+        </div>
+      </div>
+
+      <!-- Right: Dedicated Real-Photo Selected Item Inspector -->
+      <aside class="container inspector-card" aria-label="Selected Item Inspector">
+        <div>
+          <div style="display:flex; align-items:baseline; justify-content:space-between; margin-bottom:8px;">
+            <h2>Selected Item &amp; Real Photos</h2>
+            <span class="subtitle">Click in 3D or pick below</span>
+          </div>
+          <div class="item-chip-bar" id="item-chip-bar">
+            <button class="item-chip active" data-item="ekbacken_top">EKBACKEN Top</button>
+            <button class="item-chip" data-item="ekbacken_leg">Waterfall Leg</button>
+            <button class="item-chip" data-item="onyx_console">Meble Onyx 69"</button>
+            <button class="item-chip" data-item="art3d_panel">Art3d Slat Panel</button>
+            <button class="item-chip" data-item="frame_tv">onn. 65" Fresco TV</button>
+            <button class="item-chip" data-item="feature_wall">Color Atelier Limewash</button>
+            <button class="item-chip" data-item="tools_dws779">DEWALT Saws</button>
+          </div>
+        </div>
+
+        <!-- Real Product Photo Stage -->
+        <div class="product-stage">
+          <img id="insp-main-img" src="../assets/products/ikea-ekbacken-closeup.jpg" alt="Selected product photo" />
+          <span id="insp-photo-caption" class="photo-caption-pill">IKEA EKBACKEN Light Oak Laminate</span>
+        </div>
+
+        <!-- Multi-Photo Gallery Thumbnails (product + dimensions + matching saws) -->
+        <div id="insp-thumbs" class="thumb-row"></div>
+
+        <!-- Product Title + Store Link -->
+        <div class="insp-header-block">
+          <div>
+            <span class="insp-category" id="insp-cat">Countertop Wrap • IKEA 006.338.18</span>
+            <h3 class="insp-title" id="insp-title">IKEA EKBACKEN Light Oak Top Half</h3>
+          </div>
+          <a id="insp-link" class="store-link" href="https://www.ikea.com/us/en/p/ekbacken-countertop-light-oak-effect-laminate-00633818/" target="_blank" rel="noopener noreferrer">
+            Product Page ↗
+          </a>
+        </div>
+
+        <!-- 2x2 Key Specs Grid -->
+        <div class="specs-grid">
+          <div class="spec-pill">
+            <span class="k">Installed / Cut Size</span>
+            <span class="v" id="insp-cut-size">70.03" L × 12.75" D × 1.13" T</span>
+          </div>
+          <div class="spec-pill">
+            <span class="k">Factory Raw Size</span>
+            <span class="v" id="insp-raw-size">98" L × 25 5/8" D × 1 1/8" T</span>
+          </div>
+          <div class="spec-pill">
+            <span class="k">Quantity in Build</span>
+            <span class="v" id="insp-qty">1 Slab → 2 Tops + 2 Waterfalls</span>
+          </div>
+          <div class="spec-pill">
+            <span class="k">Tool &amp; Setting</span>
+            <span class="v" id="insp-tool">6.5" Rip → DWS779 45° Bevel</span>
+          </div>
+        </div>
+
+        <!-- Detailed Cut & Assembly Notes -->
+        <div class="insp-notes">
+          <p id="insp-desc">
+            Rip the 98" slab down the center first (oak-face DOWN w/ 6.5" circular saw) into two 12.75" strips. Rotate Strip B 180° so both top halves show the factory-finished front edge, then bevel 45° on the DEWALT DWS779 (13.75" slide capacity).
+          </p>
+        </div>
+      </aside>
+
+    </div>
+
+    <!-- Bottom Full-Width Grid: 2D Scale Blueprints + Target Visualization -->
+    <div class="bottom-grid">
+
+      <!-- 2D Scale Wall Fit & EKBACKEN Cut Map Blueprints -->
+      <div class="container">
+        <header>
+          <h2>2D Scale Blueprint &amp; EKBACKEN Cut Map</h2>
+          <span class="subtitle">Synced live with the controls above</span>
+        </header>
+
+        <div class="toolbar">
+          <div class="tabs">
+            <button id="btn-elev" class="tab active" onclick="setMode('elev')">81" × &lt;141" Wall Fit</button>
+            <button id="btn-cut" class="tab" onclick="setMode('cut')">EKBACKEN Cut Map</button>
+          </div>
+          <span class="subtitle">6.5" Circular Saw (98" rip) → DWS779 12" Miter Saw (13.75" slide)</span>
+        </div>
+
+        <div id="diagram-wrap"></div>
+        <div id="status-bar" class="status-bar"></div>
+
+        <div class="cards">
+          <div class="spec-card">
+            <h3>1. Rip "Hotdog" First (98")</h3>
+            <p>Rip 98" × 25 5/8" EKBACKEN oak-face DOWN on foam with DEWALT 20V 6.5" Circular Saw + straightedge into two <strong>98" × 12.75"</strong> strips.</p>
+          </div>
+          <div class="spec-card">
+            <h3>2. Crosscut &amp; 45° Bevel on DWS779</h3>
+            <p>12.75" strips fit inside DEWALT DWS779's <strong>13.75"</strong> slide capacity (+1" to spare) on the 100" DWX724 stand — oak-face UP, slide upper fence clear.</p>
+          </div>
+          <div class="spec-card">
+            <h3>3. Trim Art3d Panels to 56.28"</h3>
+            <p>Countertop sits at <strong>24.73" H</strong>, leaving <strong>56.28"</strong> to the 81" ceiling. Trim <strong>38.22"</strong> off each 94.5" × 24" panel using the 6.5" circular saw.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- High-Resolution Target Room Visualization Card -->
+      <div class="container">
+        <header>
+          <h2>Target Room Visualization (81" × 140.75" Scale)</h2>
+          <span class="subtitle">Architectural reference</span>
+        </header>
+        <div class="hero-img-wrap">
+          <img src="../assets/target-visualization.jpg" alt="Target Living Room Media Wall Visualization" loading="lazy" />
+        </div>
+        <div class="badges">
+          <span class="badge"><strong>4× Meble Onyx 69":</strong> White 2×2 Stack (137.8" × 23.6")</span>
+          <span class="badge"><strong>IKEA EKBACKEN:</strong> 1 1/8" Light Oak Waterfall (140.05" × 24.73")</span>
+          <span class="badge"><strong>Art3d 2-Pack:</strong> 48" × 56.28" Oak Veneer Slats</span>
+          <span class="badge"><strong>Color Atelier Limewash:</strong> Coat 1 Linen Beige + Coat 2 Habitat</span>
+        </div>
+      </div>
+
+    </div>
+
+  </div>
+
+  <!-- Product Catalog & Real Saved Photos Metadata -->
+  <script>
+    window.PRODUCT_CATALOG = {
+      ekbacken_top: {
+        chipKey: 'ekbacken_top',
+        category: 'Countertop Top Wrap • IKEA #006.338.18',
+        title: 'IKEA EKBACKEN — Light Oak Top Half',
+        url: 'https://www.ikea.com/us/en/p/ekbacken-countertop-light-oak-effect-laminate-00633818/',
+        storeLabel: 'IKEA US ↗',
+        getCutSize: (st) => st.bothWaterfalls ? '2× (70.03" L × 12.75" D × 1.13" T)' : '70.03" L + 68.90" R (× 12.75" D)',
+        rawSize: '98" L × 25 5/8" D × 1 1/8" T',
+        qty: '1 Slab (ripped into Strip A & B)',
+        tool: '6.5" Saw Rip → DWS779 45° Bevel',
+        notes: 'Rip the 98" slab lengthwise first (oak-face DOWN w/ 6.5" circular saw) into two 12.75" strips. Rotate Strip B 180° so both top halves show the factory-finished front oak edge and hide raw ripped edges against the wall.',
+        photos: [
+          { src: '../assets/products/ikea-ekbacken-closeup.jpg', caption: 'IKEA EKBACKEN Light Oak Effect Laminate (006.338.18)' },
+          { src: '../assets/products/ikea-ekbacken-oak.jpg', caption: 'Official IKEA 98" × 25 5/8" × 1 1/8" Dimensions' },
+          { src: '../assets/products/dewalt-65-saw.jpg', caption: 'Step 1 Tool: DEWALT 20V 6.5" Circular Saw (98" Center Rip)' },
+          { src: '../assets/products/dewalt-dws779.jpg', caption: 'Step 2 Tool: DEWALT DWS779 12" Miter Saw (13.75" Slide)' }
+        ]
+      },
+      ekbacken_leg: {
+        chipKey: 'ekbacken_leg',
+        category: 'Waterfall Side Drop • IKEA #006.338.18',
+        title: 'IKEA EKBACKEN — 45° Waterfall Drop Leg',
+        url: 'https://www.ikea.com/us/en/p/ekbacken-countertop-light-oak-effect-laminate-00633818/',
+        storeLabel: 'IKEA US ↗',
+        getCutSize: (st) => `${st.bothWaterfalls ? '2×' : '1×'} (24.73" H × 12.75" D × 1.13" T)`,
+        rawSize: 'Cut from remaining ~28" of Strip A/B',
+        qty: 'Leaves ~3.1" spare end per 98" strip',
+        tool: 'DEWALT DWS779 (0° Miter / 45° Bevel)',
+        notes: 'Cut oak-face UP on the DWS779 + 100" DWX724 stand: slide the tall upper sub-fence clear first, pull saw head forward, lower in front of the factory front edge, and push smoothly toward the fence. Use the ~3.1" spare end to test your 45° bevel corner first!',
+        photos: [
+          { src: '../assets/products/ikea-ekbacken-closeup.jpg', caption: 'IKEA EKBACKEN Light Oak Waterfall Stock' },
+          { src: '../assets/products/dewalt-dws779.jpg', caption: 'DEWALT DWS779 12" Double-Bevel Sliding Miter Saw' },
+          { src: '../assets/products/dewalt-dwx724.jpg', caption: 'DEWALT DWX724 Stand (100" Extension + Flip-Up Stop)' },
+          { src: '../assets/products/ikea-ekbacken-oak.jpg', caption: 'Official IKEA EKBACKEN Slab Dimensions' }
+        ]
+      },
+      onyx_console: {
+        chipKey: 'onyx_console',
+        category: '2×2 Floor Stack • Bed Bath & Beyond #43651346',
+        title: 'Meble Furniture Onyx 69" Low Profile TV Stand',
+        url: 'https://www.bedbathandbeyond.com/Home-Garden/Onyx-TV-Stand/40145889/product.html',
+        storeLabel: 'Bed Bath & Beyond ↗',
+        getCutSize: () => '137.80" W × 23.60" H × 12.60" D (2×2)',
+        rawSize: '68.9" W × 11.8" H × 12.6" D each',
+        qty: '4 Units (2 wide × 2 stacked on floor)',
+        tool: 'Shim level & join w/ cabinet screws',
+        notes: 'Model ONYX-TV-WHITE: each 68.9" unit features 2 drop-down Matte White marble-onyx flap doors (8 doors total across the 2×2 stack) with warm champagne-oak trim. Sit directly on the floor (not floating), level the center seam, and fasten interior side walls together.',
+        photos: [
+          { src: '../assets/products/meble-onyx-white.jpg', caption: 'Meble Furniture Onyx 69" White (ONYX-TV-WHITE #43651346)' },
+          { src: '../assets/target-visualization.jpg', caption: '2×2 Floor Stack Wrapped in EKBACKEN Light Oak' }
+        ]
+      },
+      art3d_panel: {
+        chipKey: 'art3d_panel',
+        category: 'Right Accent Wall • SKU #41348238 / #44707119',
+        title: 'Art3d Fluted Wood Slat Acoustic Wall Paneling',
+        url: 'https://www.bedbathandbeyond.com/c/ceiling-wall-coverings/wall-paneling?t=31236&featuredproduct=41348238&featuredoption=85653071&ci_sku=44707119-000-003&cnc=US',
+        storeLabel: 'Bed Bath & Beyond ↗',
+        getCutSize: (st) => `${st.panelCount * 24}" W × 56.28" H × 0.83" D`,
+        rawSize: '24.0" W × 94.5" L × 0.83" T per panel',
+        qty: '1 Pack of 2 Panels (trim 38.22" off each)',
+        tool: 'DEWALT 6.5" Circular Saw + Guide',
+        notes: 'Sits directly on top of the 24.73" EKBACKEN countertop on the far right up to the 81" ceiling. Because 24" exceeds the miter saw\'s 13.75" single-pass slide, tape the cut line and crosscut cleanly in one pass with your 6.5" circular saw + clamped straightedge.',
+        photos: [
+          { src: '../assets/products/art3d-oak-slats.jpg', caption: 'Art3d 2-Pack 24"×94.5" Oak Wood Slat Acoustic Panels (NRC 0.8)' },
+          { src: '../assets/products/dewalt-65-saw.jpg', caption: 'Trim across 24" width w/ DEWALT 20V 6.5" Circular Saw' }
+        ]
+      },
+      frame_tv: {
+        chipKey: 'frame_tv',
+        category: 'Left Open Wall Zone • Walmart #18335467789 / #19668305829',
+        title: 'Walmart onn. 65" The Fresco Art Gallery 4K UHD Google TV',
+        url: 'https://www.walmart.com/ip/onn-65-in-The-Fresco-Art-Gallery-4K-UHD-Google-TV-with-Gemini-Golden-Brown-Frame-and-Mounting-Kit/18335467789',
+        storeLabel: 'Walmart ↗',
+        getCutSize: (st) => {
+          const d = { 55: '48.5" W × 28.0" H', 65: '59.1" W × 34.5" H', 75: '65.8" W × 37.7" H', 85: '74.6" W × 42.7" H' }[st.tvDiag];
+          return `${st.tvDiag}" Class (${d} × 1.6" D)`;
+        },
+        rawSize: '59.10" W × 34.50" H × 1.60" D (64.5" screen)',
+        qty: '1 TV + Included Magnetic Frame & Mount',
+        tool: 'Included telescopic flush wall mount',
+        notes: 'Walmart onn. "The Fresco" Art Gallery 4K UHD Google TV with Gemini, Anti-Reflection Matte Display, detachable magnetic wood art frame (Golden Brown / Walnut), and included flush wall-mount kit. Centered in the 92.05" open left bay (~16.5" margin per side, ~7.5" above top, ~14.3" below 81" soffit).',
+        photos: [
+          { src: '../assets/products/walmart-onn-fresco-golden.jpg', caption: 'Walmart onn. 65" The Fresco Art Gallery 4K Google TV — Golden Brown Frame' },
+          { src: '../assets/products/walmart-onn-fresco-walnut.jpg', caption: 'Walmart onn. 65" The Fresco Art Gallery 4K Google TV — Walnut Frame' },
+          { src: '../assets/target-visualization.jpg', caption: 'Installed Proportion in 92.1" × 56.3" Open Left Wall Bay' }
+        ]
+      },
+      tools_dws779: {
+        chipKey: 'tools_dws779',
+        category: ' Garage Saw Setup • Home Depot Orders',
+        title: 'DEWALT DWS779 12" Sliding Miter Saw + DWX724 + 6.5" Saw',
+        url: 'https://www.homedepot.com/p/DEWALT-15-Amp-Corded-12-in-Double-Bevel-Sliding-Compound-Miter-Saw-Blade-Wrench-and-Material-Clamp-DWS779/321488482',
+        storeLabel: 'Home Depot ↗',
+        getCutSize: () => '13.75" Max Slide @ 90° & 45° Bevel',
+        rawSize: 'DWX724 Stand: 40" → 100" Beam (10 ft)',
+        qty: 'Clears 12.75" EKBACKEN strips (+1" spare)',
+        tool: 'Use 12" 60T–80T Fine-Finish Blade',
+        notes: 'Un-ripped 25 5/8" EKBACKEN is too wide for a 13.75" miter slide, so rip 98" lengthwise first with your 20V 6.5" Circular Saw. Once ripped to 12.75", every square crosscut and 45° waterfall bevel fits in a single clean pass on the DWS779 + 100" DWX724 stand!',
+        photos: [
+          { src: '../assets/products/dewalt-dws779.jpg', caption: 'DEWALT DWS779 12" Double-Bevel Sliding Miter Saw (13.75" Slide)' },
+          { src: '../assets/products/dewalt-dwx724.jpg', caption: 'DEWALT DWX724 Compact Miter Saw Stand (Extends to 100")' },
+          { src: '../assets/products/dewalt-65-saw.jpg', caption: 'DEWALT 20V MAX 6.5" Cordless Circular Saw (For 98" Rip & Panels)' }
+        ]
+      },
+      feature_wall: {
+        chipKey: 'feature_wall',
+        category: 'Wall Finish • Color Atelier Mineral Lime Paint',
+        title: 'Color Atelier Lime Paint — Linen Beige + Habitat (2-Coat Layer)',
+        url: 'https://www.coloratelierpaint.com/products/lime-paint-linen-beige',
+        storeLabel: 'Color Atelier ↗',
+        getCutSize: (st) => {
+          const totalUnitW = 68.9 * 2 + (st.bothWaterfalls ? 2.25 : 1.125);
+          const openW = Math.max(0, totalUnitW - st.panelCount * 24);
+          const sqft = ((openW * 56.275) / 144).toFixed(1);
+          return `${openW.toFixed(1)}" × 56.3" Bay (${sqft} sq ft)`;
+        },
+        rawSize: '~100 sq ft / Quart per coat (Zero VOC)',
+        qty: '1 Qt Linen Beige + 1 Qt Habitat + Primer',
+        tool: 'Mineral Primer + Block Limewash Brush',
+        notes: 'Color Atelier Interior & Exterior Mineral-Based Lime Paint layered in 2 shades: prime drywall first with Color Atelier Mineral Primer, apply Coat 1 in Linen Beige (#E0CFBA deeper warm peachy-linen base) undiluted using multi-directional cloud strokes, cure 12+ hrs, then cross-hatch Coat 2 in Habitat (#EBE1CB lighter warm earthy sand) on top.',
+        photos: [
+          { src: '../assets/products/color-atelier-layered-swatches.jpg', caption: 'Color Atelier 2-Coat Plan: Coat 1 Linen Beige (#E0CFBA) + Coat 2 Habitat (#EBE1CB)' },
+          { src: '../assets/products/color-atelier-habitat-room.jpg', caption: 'Color Atelier "Habitat" Top-Coat Mineral Limewash Installation' },
+          { src: '../assets/products/color-atelier-linen-beige-room.jpg', caption: 'Color Atelier "Linen Beige" Base-Coat Mineral Limewash Installation' },
+          { src: '../assets/target-visualization.jpg', caption: 'Target Living Room Media Wall Visualization (81" × 140.75")' }
+        ]
+      }
+    };
+
+    window.currentItemKey = 'ekbacken_top';
+    window.currentPhotoIdx = 0;
+
+    window.selectInspectorItem = function(key, customSubtitle) {
+      const st = window.getBuildState();
+      const item = window.PRODUCT_CATALOG[key] || window.PRODUCT_CATALOG.ekbacken_top;
+      window.currentItemKey = key;
+      window.currentPhotoIdx = 0;
+
+      // Update active chip
+      document.querySelectorAll('.item-chip').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.item === key);
+      });
+
+      document.getElementById('insp-cat').textContent = item.category;
+      document.getElementById('insp-title').textContent = customSubtitle || item.title;
+      const linkEl = document.getElementById('insp-link');
+      linkEl.href = item.url;
+      linkEl.textContent = item.storeLabel;
+
+      document.getElementById('insp-cut-size').textContent = item.getCutSize(st);
+      document.getElementById('insp-raw-size').textContent = item.rawSize;
+      document.getElementById('insp-qty').textContent = item.qty;
+      document.getElementById('insp-tool').textContent = item.tool;
+      document.getElementById('insp-desc').textContent = item.notes;
+
+      // Render photo + thumbnails
+      const mainImg = document.getElementById('insp-main-img');
+      const capEl = document.getElementById('insp-photo-caption');
+      const thumbsEl = document.getElementById('insp-thumbs');
+
+      function setPhoto(idx) {
+        window.currentPhotoIdx = idx;
+        const p = item.photos[idx] || item.photos[0];
+        mainImg.src = p.src;
+        capEl.textContent = p.caption;
+        thumbsEl.querySelectorAll('.thumb-btn').forEach((b, i) => {
+          b.classList.toggle('active', i === idx);
+        });
+      }
+
+      thumbsEl.innerHTML = '';
+      item.photos.forEach((p, idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'thumb-btn' + (idx === 0 ? ' active' : '');
+        btn.title = p.caption;
+        const im = document.createElement('img');
+        im.src = p.src;
+        im.alt = p.caption;
+        btn.appendChild(im);
+        btn.addEventListener('click', () => setPhoto(idx));
+        thumbsEl.appendChild(btn);
+      });
+
+      setPhoto(0);
+
+      if (window.highlight3DGroup) {
+        window.highlight3DGroup(key);
+      }
+    };
+  </script>
+
+  <!-- 2D SVG Planner Script -->
+  <script>
+    let mode = 'elev';
+
+    window.setMode = function(next) {
+      mode = next;
+      document.getElementById('btn-elev').classList.toggle('active', mode === 'elev');
+      document.getElementById('btn-cut').classList.toggle('active', mode === 'cut');
+      window.render2D();
+    };
+
+    window.getBuildState = function() {
+      return {
+        wallH: 81,
+        wallW: Number(document.getElementById('inp-wallw').value),
+        panelCount: Number(document.getElementById('sel-panels').value),
+        tvDiag: Number(document.getElementById('sel-tv').value),
+        bothWaterfalls: document.getElementById('sel-joint').value === 'both'
+      };
+    };
+
+    window.render2D = function() {
+      const wrap = document.getElementById('diagram-wrap');
+      const status = document.getElementById('status-bar');
+      const st = window.getBuildState();
+      document.getElementById('lbl-wallw').textContent = st.wallW.toFixed(2) + '"';
+
+      const consoleW = 68.9;
+      const consoleH = 11.8;
+      const stackW = consoleW * 2;
+      const stackH = consoleH * 2;
+      const topThick = 1.125;
+      const totalUnitW = stackW + (st.bothWaterfalls ? 2 * topThick : topThick);
+      const totalTopH = stackH + topThick;
+
+      if (mode === 'elev') {
+        const wallH = st.wallH;
+        const wallW = st.wallW;
+        const panelCount = st.panelCount;
+        const tvDiag = st.tvDiag;
+
+        const clearanceW = wallW - totalUnitW;
+        const fitsWidth = clearanceW >= 0;
+
+        const availAboveTop = wallH - totalTopH;
+        const rawPanelH = 94.5;
+        const trimPanel = rawPanelH - availAboveTop;
+        const panelW = panelCount * 24;
+
+        const tvDims = {
+          55: { w: 48.5, h: 28.0 },
+          65: { w: 59.1, h: 34.5 },
+          75: { w: 65.8, h: 37.7 },
+          85: { w: 74.6, h: 42.7 }
+        }[tvDiag];
+
+        const svgW = 840;
+        const svgH = 330;
+        const padL = 62;
+        const padR = 68;
+        const padT = 18;
+        const padB = 42;
+        const scale = Math.min((svgW - padL - padR) / 143, (svgH - padT - padB) / 83);
+
+        const floorY = svgH - padB;
+        const wallTopY = floorY - wallH * scale;
+        const wallX0 = padL;
+        const wallWpx = wallW * scale;
+
+        const unitWpx = totalUnitW * scale;
+        const unitX0 = st.bothWaterfalls
+          ? wallX0 + Math.max(0, (wallWpx - unitWpx) / 2)
+          : wallX0 + Math.max(0, wallWpx - unitWpx);
+        const wfPx = Math.max(4.8, topThick * scale);
+        const rightWfPx = st.bothWaterfalls ? wfPx : 0;
+        const innerWpx = unitWpx - wfPx - rightWfPx;
+        const cWpx = innerWpx / 2;
+        const cHpx = (stackH * scale) / 2;
+        const topY = floorY - totalTopH * scale;
+        const stackTopY = topY + wfPx;
+
+        const panelWpx = panelW * scale;
+        const panelHpx = availAboveTop * scale;
+        const panelX = unitX0 + unitWpx - panelWpx;
+        const panelY = wallTopY;
+
+        const openLeftW = totalUnitW - panelW;
+        const tvWpx = tvDims.w * scale;
+        const tvHpx = tvDims.h * scale;
+        const tvX = unitX0 + (openLeftW * scale - tvWpx) / 2;
+        const vertMargin = availAboveTop - tvDims.h;
+        const gapBelowTv = Math.min(7.5, Math.max(3, vertMargin * 0.38));
+        const gapAboveTv = vertMargin - gapBelowTv;
+        const tvY = topY - (gapBelowTv + tvDims.h) * scale;
+
+        let slats = '';
+        const slatCount = panelCount * 10;
+        for (let i = 1; i < slatCount; i++) {
+          const sx = (panelX + (panelWpx / slatCount) * i).toFixed(1);
+          slats += `<line x1="${sx}" y1="${panelY.toFixed(1)}" x2="${sx}" y2="${topY.toFixed(1)}" stroke="var(--panel-slat)" stroke-opacity="0.75" stroke-width="1" />`;
+        }
+
+        const wallStroke = fitsWidth ? '#8c785c' : 'var(--error)';
+
+        wrap.innerHTML = `
+          <svg viewBox="0 0 ${svgW} ${svgH}">
+            <rect x="${wallX0.toFixed(1)}" y="${wallTopY.toFixed(1)}" width="${wallWpx.toFixed(1)}" height="${(wallH * scale).toFixed(1)}"
+                  fill="#eadfce" fill-opacity="0.65" stroke="${wallStroke}" stroke-width="1.5" stroke-dasharray="6 4" />
+
+            <text x="${wallX0 - 10}" y="${(wallTopY + 4).toFixed(1)}" text-anchor="end" font-size="13" fill="var(--foreground)" font-weight="700">81"</text>
+            <text x="${wallX0 - 10}" y="${(topY + 4).toFixed(1)}" text-anchor="end" font-size="13" fill="#a17c2f" font-weight="700">24.7"</text>
+            <text x="${wallX0 - 10}" y="${floorY + 4}" text-anchor="end" font-size="12.5" fill="var(--muted)" font-weight="500">0"</text>
+
+            <line x1="${(wallX0 + wallWpx + 10).toFixed(1)}" y1="${wallTopY.toFixed(1)}" x2="${(wallX0 + wallWpx + 10).toFixed(1)}" y2="${topY.toFixed(1)}" stroke="var(--muted)" stroke-width="1.3" />
+            <line x1="${(wallX0 + wallWpx + 6).toFixed(1)}" y1="${wallTopY.toFixed(1)}" x2="${(wallX0 + wallWpx + 14).toFixed(1)}" y2="${wallTopY.toFixed(1)}" stroke="var(--muted)" stroke-width="1.3" />
+            <line x1="${(wallX0 + wallWpx + 6).toFixed(1)}" y1="${topY.toFixed(1)}" x2="${(wallX0 + wallWpx + 14).toFixed(1)}" y2="${topY.toFixed(1)}" stroke="var(--muted)" stroke-width="1.3" />
+            <text x="${(wallX0 + wallWpx + 18).toFixed(1)}" y="${((wallTopY + topY) / 2 + 4).toFixed(1)}" font-size="13" fill="var(--foreground)" font-weight="700">56.3"</text>
+
+            <rect x="${panelX.toFixed(1)}" y="${panelY.toFixed(1)}" width="${panelWpx.toFixed(1)}" height="${panelHpx.toFixed(1)}"
+                  fill="var(--panel-fill)" fill-opacity="0.72" stroke="var(--panel-stroke)" stroke-width="1.8" />
+            ${slats}
+            <rect x="${(panelX + 8).toFixed(1)}" y="${(panelY + panelHpx / 2 - 22).toFixed(1)}" width="${Math.max(40, panelWpx - 16).toFixed(1)}" height="44" rx="5" fill="#ffffff" fill-opacity="0.92" />
+            <text x="${(panelX + panelWpx / 2).toFixed(1)}" y="${(panelY + panelHpx / 2 - 4).toFixed(1)}" text-anchor="middle" font-size="12.5" fill="var(--foreground)" font-weight="700">Art3d ${panelW}"×56.3"</text>
+            <text x="${(panelX + panelWpx / 2).toFixed(1)}" y="${(panelY + panelHpx / 2 + 13).toFixed(1)}" text-anchor="middle" font-size="11.5" fill="#a17c2f" font-weight="600">(trim ${trimPanel.toFixed(1)}" off 94.5")</text>
+
+            <rect x="${tvX.toFixed(1)}" y="${tvY.toFixed(1)}" width="${tvWpx.toFixed(1)}" height="${tvHpx.toFixed(1)}" rx="3" fill="#ffffff" stroke="var(--primary)" stroke-width="2" />
+            <text x="${(tvX + tvWpx / 2).toFixed(1)}" y="${(tvY + tvHpx / 2 - 3).toFixed(1)}" text-anchor="middle" font-size="12.5" fill="var(--foreground)" font-weight="700">${tvDiag === 65 ? 'onn. 65" Fresco' : tvDiag + '" TV'} (${tvDims.w}" W × ${tvDims.h}" H)</text>
+            <text x="${(tvX + tvWpx / 2).toFixed(1)}" y="${(tvY + tvHpx / 2 + 14).toFixed(1)}" text-anchor="middle" font-size="11.5" fill="var(--muted)">${gapBelowTv.toFixed(1)}" above top • ${gapAboveTv.toFixed(1)}" below 81"</text>
+
+            <rect x="${(unitX0 + wfPx).toFixed(1)}" y="${stackTopY.toFixed(1)}" width="${cWpx.toFixed(1)}" height="${cHpx.toFixed(1)}" fill="#ffffff" stroke="var(--border)" stroke-width="1.3" />
+            <rect x="${(unitX0 + wfPx + cWpx).toFixed(1)}" y="${stackTopY.toFixed(1)}" width="${cWpx.toFixed(1)}" height="${cHpx.toFixed(1)}" fill="#ffffff" stroke="var(--border)" stroke-width="1.3" />
+            <rect x="${(unitX0 + wfPx).toFixed(1)}" y="${(stackTopY + cHpx).toFixed(1)}" width="${cWpx.toFixed(1)}" height="${cHpx.toFixed(1)}" fill="#ffffff" stroke="var(--border)" stroke-width="1.3" />
+            <rect x="${(unitX0 + wfPx + cWpx).toFixed(1)}" y="${(stackTopY + cHpx).toFixed(1)}" width="${cWpx.toFixed(1)}" height="${cHpx.toFixed(1)}" fill="#ffffff" stroke="var(--border)" stroke-width="1.3" />
+
+            <rect x="${(unitX0 + wfPx + cWpx / 2 - 44).toFixed(1)}" y="${(stackTopY + cHpx - 10).toFixed(1)}" width="88" height="19" rx="3" fill="#ffffff" fill-opacity="0.9" />
+            <text x="${(unitX0 + wfPx + cWpx / 2).toFixed(1)}" y="${(stackTopY + cHpx + 4).toFixed(1)}" text-anchor="middle" font-size="12" fill="var(--muted)" font-weight="500">68.9" × 23.6"</text>
+            <rect x="${(unitX0 + wfPx + cWpx * 1.5 - 44).toFixed(1)}" y="${(stackTopY + cHpx - 10).toFixed(1)}" width="88" height="19" rx="3" fill="#ffffff" fill-opacity="0.9" />
+            <text x="${(unitX0 + wfPx + cWpx * 1.5).toFixed(1)}" y="${(stackTopY + cHpx + 4).toFixed(1)}" text-anchor="middle" font-size="12" fill="var(--muted)" font-weight="500">68.9" × 23.6"</text>
+
+            <rect x="${unitX0.toFixed(1)}" y="${topY.toFixed(1)}" width="${unitWpx.toFixed(1)}" height="${wfPx.toFixed(1)}" fill="var(--oak)" />
+            <rect x="${unitX0.toFixed(1)}" y="${topY.toFixed(1)}" width="${wfPx.toFixed(1)}" height="${(totalTopH * scale).toFixed(1)}" fill="var(--oak)" />
+            ${st.bothWaterfalls ? `<rect x="${(unitX0 + unitWpx - wfPx).toFixed(1)}" y="${topY.toFixed(1)}" width="${wfPx.toFixed(1)}" height="${(totalTopH * scale).toFixed(1)}" fill="var(--oak)" />` : ''}
+            <line x1="${(unitX0 + wfPx + cWpx).toFixed(1)}" y1="${(topY - 3).toFixed(1)}" x2="${(unitX0 + wfPx + cWpx).toFixed(1)}" y2="${(topY + wfPx + 3).toFixed(1)}" stroke="var(--foreground)" stroke-width="1.8" />
+
+            <line x1="${wallX0.toFixed(1)}" y1="${floorY + 13}" x2="${(wallX0 + wallWpx).toFixed(1)}" y2="${floorY + 13}" stroke="${fitsWidth ? '#0f172a' : 'var(--error)'}" stroke-width="1.3" />
+            <text x="${(wallX0 + wallWpx / 2).toFixed(1)}" y="${floorY + 29}" text-anchor="middle" font-size="12.5" fill="var(--foreground)" font-weight="600">${totalUnitW.toFixed(2)}" outer waterfall span inside ${wallW.toFixed(2)}" wall (${clearanceW >= 0 ? '+' + clearanceW.toFixed(2) + '" total gap' : clearanceW.toFixed(2) + '" TOO TIGHT'})</text>
+          </svg>
+        `;
+
+        if (fitsWidth) {
+          status.innerHTML = `
+            <span class="ok">Fits width with ${clearanceW.toFixed(2)}" total margin (~${(clearanceW / 2).toFixed(2)}" per side) — check side baseboards!</span>
+            <span>Above countertop: <span class="strong">56.28"</span> (trim <span class="strong">38.22"</span> off each 94.5" Art3d panel)</span>
+          `;
+        } else {
+          status.innerHTML = `
+            <span class="err">Over by ${Math.abs(clearanceW).toFixed(2)}" for 2 waterfalls — switch Waterfalls to "Left Only" (drops width to 138.92")</span>
+            <span>Above countertop: <span class="strong">56.28"</span> (trim <span class="strong">38.22"</span> off each 94.5" Art3d panel)</span>
+          `;
+        }
+      } else {
+        const both = st.bothWaterfalls;
+        const topA = 70.025;
+        const legA = 24.725;
+        const topB = both ? 70.025 : 68.9;
+        const legB = both ? 24.725 : 0;
+
+        const svgW = 840;
+        const svgH = 250;
+        const x0 = 20;
+        const barW = 800;
+        const pxPerIn = barW / 98;
+        const stripH = 64;
+
+        function drawBar(y, title, tIn, lIn) {
+          const tPx = tIn * pxPerIn;
+          const lPx = lIn * pxPerIn;
+          const remIn = 98 - tIn - lIn - (lIn > 0 ? 0.125 : 0);
+          const remPx = Math.max(12, remIn * pxPerIn);
+          return `
+            <text x="${x0}" y="${y - 8}" font-size="12.5" fill="var(--foreground)" font-weight="700">${title}</text>
+            <rect x="${x0}" y="${y}" width="${tPx.toFixed(1)}" height="${stripH}" fill="var(--oak-fill)" stroke="var(--oak)" stroke-width="1.6" />
+            <text x="${(x0 + tPx / 2).toFixed(1)}" y="${y + 26}" text-anchor="middle" font-size="13" fill="var(--foreground)" font-weight="700">Top Half: ${tIn.toFixed(2)}" × 12.75"</text>
+            <text x="${(x0 + tPx / 2).toFixed(1)}" y="${y + 45}" text-anchor="middle" font-size="11.5" fill="var(--muted)">Factory finished front edge • fits DWS779 13.75" slide</text>
+            ${lIn > 0 ? `
+              <rect x="${(x0 + tPx).toFixed(1)}" y="${y}" width="${lPx.toFixed(1)}" height="${stripH}" fill="#e8effa" stroke="var(--primary)" stroke-width="1.6" />
+              <text x="${(x0 + tPx + lPx / 2).toFixed(1)}" y="${y + 26}" text-anchor="middle" font-size="12.5" fill="var(--foreground)" font-weight="700">Waterfall: ${lIn.toFixed(2)}"</text>
+              <text x="${(x0 + tPx + lPx / 2).toFixed(1)}" y="${y + 45}" text-anchor="middle" font-size="11.5" fill="var(--primary)" font-weight="600">45° bevel on DWS779</text>
+            ` : ''}
+            <rect x="${(x0 + tPx + lPx).toFixed(1)}" y="${y}" width="${remPx.toFixed(1)}" height="${stripH}" fill="var(--card)" stroke="#94a3b8" stroke-dasharray="4 3" stroke-width="1.3" />
+            <text x="${(x0 + tPx + lPx + remPx / 2).toFixed(1)}" y="${y + 36}" text-anchor="middle" font-size="11" fill="var(--muted)" font-weight="600">${remIn.toFixed(1)}"</text>
+          `;
+        }
+
+        wrap.innerHTML = `
+          <svg viewBox="0 0 ${svgW} ${svgH}">
+            ${drawBar(26, 'Half-Strip A (98" × 12.75") — Left Top + Left Waterfall', topA, legA)}
+            <line x1="${x0}" y1="108" x2="${x0 + barW}" y2="108" stroke="var(--error)" stroke-dasharray="7 4" stroke-width="1.6" />
+            <rect x="${svgW / 2 - 245}" y="97" width="490" height="22" rx="4" fill="#ffffff" />
+            <text x="${svgW / 2}" y="112" text-anchor="middle" font-size="11.5" fill="var(--error)" font-weight="700">Cut #1 ("Hotdog"): Center 98" rip w/ 6.5" Circular Saw (1/8" kerf = two 12.75" strips)</text>
+            ${drawBar(148, both ? 'Half-Strip B (98" × 12.75", rotated 180°) — Right Top + Right Waterfall' : 'Half-Strip B (98" × 12.75", rotated 180°) — Right Top Only (butted to side wall)', topB, legB)}
+          </svg>
+        `;
+
+        status.innerHTML = both
+          ? `<span>Outer width with 2 waterfalls: <span class="strong">140.00"–140.05"</span> (needs ≥140.1" clear between side baseboards)</span>
+             <span class="ok">94.75" used per 98" strip (~3.1" spare per strip for test bevels)</span>`
+          : `<span>Outer width with 1 waterfall: <span class="strong">138.92"</span> (easy fit if enclosed alcove baseboards narrow floor below 140")</span>
+             <span class="ok">29.1" left over on Strip B</span>`;
+      }
+    };
+
+    window.render2D();
+    window.selectInspectorItem('ekbacken_top');
+
+    document.querySelectorAll('.item-chip').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        window.selectInspectorItem(btn.dataset.item);
+      });
+    });
+  </script>
+
+  <!-- Interactive Three.js Photorealistic PBR 3D Build Explorer -->
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUniformsLib.js';
+    import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+    RectAreaLightUniformsLib.init();
+
+    const container = document.getElementById('three-canvas-container');
+    const labelsLayer = document.getElementById('labels-layer');
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0xeae6df);
+
+    const camera = new THREE.PerspectiveCamera(36, container.clientWidth / container.clientHeight, 1, 950);
+    camera.position.set(-42, 48, 164);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(container.clientWidth, container.clientHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.shadowMap.autoUpdate = false;
+    renderer.shadowMap.needsUpdate = true;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.02;
+    container.appendChild(renderer.domElement);
+
+    let needsRender = true;
+    function requestRender(updateShadows = false) {
+      needsRender = true;
+      if (updateShadows) renderer.shadowMap.needsUpdate = true;
+    }
+
+    // Physically-Based Image-Based Lighting (IBL) for realistic wood satin, marble depth & frame reflections
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    scene.environment = pmrem.fromScene(new RoomEnvironment(renderer), 0.045).texture;
+    scene.environmentIntensity = 0.48;
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.07;
+    controls.target.set(0, 39, 5);
+    controls.minDistance = 24;
+    controls.maxDistance = 320;
+    controls.maxPolarAngle = Math.PI * 0.495;
+    controls.addEventListener('change', () => requestRender(false));
+
+    // --- Load Real Photo-Sampled Product Textures ---
+    const maxAniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+    const loader = new THREE.TextureLoader();
+
+    function loadTex(url, { repeatX = 1, repeatY = 1, wrap = false, srgb = true, rot = 0 } = {}) {
+      const t = loader.load(url, () => requestRender(false));
+      if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+      t.anisotropy = maxAniso;
+      if (wrap) {
+        t.wrapS = t.wrapT = THREE.RepeatWrapping;
+        t.repeat.set(repeatX, repeatY);
+      }
+      if (rot) {
+        t.center.set(0.5, 0.5);
+        t.rotation = rot;
+      }
+      return t;
+    }
+
+    // Real IKEA EKBACKEN Light Oak laminate textures (world-space UVs on ExtrudeGeometry: 1 unit = 1 inch)
+    const texEkbackenHoriz = loadTex('../assets/textures/ekbacken-oak.jpg', { wrap: true, repeatX: 1 / 42, repeatY: 1 / 22 });
+    const texEkbackenVert  = loadTex('../assets/textures/ekbacken-oak.jpg', { wrap: true, repeatX: 1 / 22, repeatY: 1 / 42, rot: Math.PI / 2 });
+    const texEkbackenBumpH = loadTex('../assets/textures/ekbacken-oak.jpg', { wrap: true, repeatX: 1 / 42, repeatY: 1 / 22, srgb: false });
+    const texEkbackenBumpV = loadTex('../assets/textures/ekbacken-oak.jpg', { wrap: true, repeatX: 1 / 22, repeatY: 1 / 42, srgb: false, rot: Math.PI / 2 });
+
+    // Real BoxGeometry oak textures (0..1 UV space) for TV frame & Art3d slats
+    const texFrameHoriz = loadTex('../assets/textures/ekbacken-oak.jpg', { wrap: true, repeatX: 1.6, repeatY: 0.18 });
+    const texFrameVert  = loadTex('../assets/textures/art3d-slat-oak.jpg', { wrap: true, repeatX: 0.25, repeatY: 1.4 });
+    const texArt3dSlat  = loadTex('../assets/textures/art3d-slat-oak.jpg', { wrap: true, repeatX: 0.22, repeatY: 1.6 });
+    const texArt3dBump  = loadTex('../assets/textures/art3d-slat-oak.jpg', { wrap: true, repeatX: 0.22, repeatY: 1.6, srgb: false });
+
+    // Real Meble Onyx 69" White Marble Flap Door textures (4 subtle variations from left/right real doors so all 8 doors look organic!)
+    const onyxDoorTexVariants = [
+      loadTex('../assets/textures/onyx-door-1.jpg'),
+      loadTex('../assets/textures/onyx-door-2.jpg'),
+      (() => { const t = loadTex('../assets/textures/onyx-door-1.jpg', { wrap: true, repeatX: -1, repeatY: 1 }); t.offset.x = 1; return t; })(),
+      (() => { const t = loadTex('../assets/textures/onyx-door-2.jpg', { wrap: true, repeatX: -1, repeatY: 1 }); t.offset.x = 1; return t; })()
+    ];
+
+    // Real Limewash Plaster, Honey-Oak Hardwood Planks, Gallery Photos & onn. Fresco Artworks
+    const texLimewash    = loadTex('../assets/textures/limewash-plaster.jpg');
+    const texLimeBump    = loadTex('../assets/textures/limewash-plaster.jpg', { srgb: false });
+    const texHardwood    = loadTex('../assets/textures/hardwood-floor.jpg',   { wrap: true, repeatX: 4.5, repeatY: 3.2 });
+    const texFloorBump   = loadTex('../assets/textures/hardwood-floor.jpg',   { wrap: true, repeatX: 4.5, repeatY: 3.2, srgb: false });
+    const texTvDesertArt = loadTex('../assets/textures/fresco-desert-art.jpg');
+    const texTvLakeArt   = loadTex('../assets/textures/fresco-lake-art.jpg');
+    const galleryAtlasUrl = '../assets/textures/gallery-9-atlas.jpg';
+
+    // Procedural Soft Contact Shadow & Linear Cove Glow Textures
+    function makeSoftShadowTex() {
+      const c = document.createElement('canvas');
+      c.width = 256;
+      c.height = 256;
+      const ctx = c.getContext('2d');
+      const img = ctx.createImageData(256, 256);
+      const d = img.data;
+      for (let y = 0; y < 256; y++) {
+        const ny = (y / 255) * 2 - 1;
+        const fy = Math.max(0, 1 - ny * ny);
+        for (let x = 0; x < 256; x++) {
+          const nx = (x / 255) * 2 - 1;
+          const fx = Math.max(0, 1 - Math.pow(Math.abs(nx), 6));
+          const a = Math.pow(fx * fy, 1.5);
+          const i = (y * 256 + x) * 4;
+          d[i] = 18; d[i + 1] = 15; d[i + 2] = 12;
+          d[i + 3] = Math.round(a * 175);
+        }
+      }
+      ctx.putImageData(img, 0, 0);
+      return new THREE.CanvasTexture(c);
+    }
+
+    function makeTopGradientShadowTex() {
+      const c = document.createElement('canvas');
+      c.width = 64;
+      c.height = 128;
+      const ctx = c.getContext('2d');
+      const g = ctx.createLinearGradient(0, 0, 0, 128);
+      g.addColorStop(0, 'rgba(20, 16, 12, 0.34)');
+      g.addColorStop(0.45, 'rgba(20, 16, 12, 0.10)');
+      g.addColorStop(1, 'rgba(20, 16, 12, 0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 64, 128);
+      return new THREE.CanvasTexture(c);
+    }
+
+    function makeLinearCoveGlowTexture() {
+      const c = document.createElement('canvas');
+      c.width = 512;
+      c.height = 256;
+      const ctx = c.getContext('2d');
+      const img = ctx.createImageData(512, 256);
+      const data = img.data;
+      for (let y = 0; y < 256; y++) {
+        const ty = 1 - y / 255;
+        const vFalloff = Math.pow(1 - ty, 2.65);
+        for (let x = 0; x < 512; x++) {
+          const tx = x / 511;
+          let hEdge = 1.0;
+          const edgeZone = 0.03;
+          if (tx < edgeZone) hEdge = 0.5 - 0.5 * Math.cos(Math.PI * (tx / edgeZone));
+          else if (tx > 1 - edgeZone) hEdge = 0.5 - 0.5 * Math.cos(Math.PI * ((1 - tx) / edgeZone));
+          const a = Math.min(1, vFalloff * hEdge);
+          const idx = (y * 512 + x) * 4;
+          data[idx] = 255;
+          data[idx + 1] = 204;
+          data[idx + 2] = 128;
+          data[idx + 3] = Math.round(a * 255);
+        }
+      }
+      ctx.putImageData(img, 0, 0);
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    const softAoTex = makeSoftShadowTex();
+    const soffitAoTex = makeTopGradientShadowTex();
+    const coveGlowTex = makeLinearCoveGlowTexture();
+
+    // --- Physically-Based Materials (PBR) ---
+    const matOakHoriz = new THREE.MeshPhysicalMaterial({
+      map: texEkbackenHoriz,
+      bumpMap: texEkbackenBumpH,
+      bumpScale: 0.035,
+      roughness: 0.44,
+      metalness: 0.02,
+      clearcoat: 0.14,
+      clearcoatRoughness: 0.42
+    });
+
+    const matOakVert = new THREE.MeshPhysicalMaterial({
+      map: texEkbackenVert,
+      bumpMap: texEkbackenBumpV,
+      bumpScale: 0.035,
+      roughness: 0.44,
+      metalness: 0.02,
+      clearcoat: 0.14,
+      clearcoatRoughness: 0.42
+    });
+
+    const matOakSlat = new THREE.MeshPhysicalMaterial({
+      map: texArt3dSlat,
+      bumpMap: texArt3dBump,
+      bumpScale: 0.03,
+      roughness: 0.48,
+      metalness: 0.02,
+      clearcoat: 0.08,
+      clearcoatRoughness: 0.5
+    });
+
+    const matFrescoFrameH = new THREE.MeshPhysicalMaterial({
+      map: texEkbackenHoriz,
+      bumpMap: texEkbackenBumpH,
+      bumpScale: 0.03,
+      color: 0xd4b382,
+      roughness: 0.42,
+      metalness: 0.04,
+      clearcoat: 0.14
+    });
+
+    const matFrescoFrameV = new THREE.MeshPhysicalMaterial({
+      map: texEkbackenVert,
+      bumpMap: texEkbackenBumpV,
+      bumpScale: 0.03,
+      color: 0xd4b382,
+      roughness: 0.42,
+      metalness: 0.04,
+      clearcoat: 0.14
+    });
+
+    const onyxDoorMaterials = onyxDoorTexVariants.map((t) => new THREE.MeshPhysicalMaterial({
+      map: t,
+      roughness: 0.52,
+      metalness: 0.01,
+      clearcoat: 0.06,
+      clearcoatRoughness: 0.55
+    }));
+
+    // Exact warm brushed champagne-oak horizontal border of Meble Onyx White (#43651346)
+    const matOnyxTrim = new THREE.MeshPhysicalMaterial({
+      map: texFrameHoriz,
+      color: 0xc2a373,
+      roughness: 0.40,
+      metalness: 0.14,
+      clearcoat: 0.15
+    });
+
+    // Deep dark recessed reveal shadow behind cabinet door gaps & seams
+    const matShadowReveal = new THREE.MeshStandardMaterial({ color: 0x1e2024, roughness: 0.95 });
+    const matCabinetInterior = new THREE.MeshStandardMaterial({ color: 0xe5e7eb, roughness: 0.75 });
+    const matDoorSideWhite = new THREE.MeshStandardMaterial({ color: 0xededeb, roughness: 0.58 });
+    const matFelt = new THREE.MeshStandardMaterial({ color: 0x121316, roughness: 0.98, metalness: 0.0 });
+    const matLimewash = new THREE.MeshStandardMaterial({
+      map: texLimewash,
+      color: 0xd8cab5,
+      bumpMap: texLimeBump,
+      bumpScale: 0.038,
+      roughness: 0.94
+    });
+    const matDrywall = new THREE.MeshStandardMaterial({ color: 0xf5f3ee, roughness: 0.85 });
+    const matTrimWhite = new THREE.MeshStandardMaterial({ color: 0xfaf9f6, roughness: 0.55 });
+    const matFloor = new THREE.MeshPhysicalMaterial({
+      map: texHardwood,
+      bumpMap: texFloorBump,
+      bumpScale: 0.03,
+      roughness: 0.36,
+      metalness: 0.02,
+      clearcoat: 0.22,
+      clearcoatRoughness: 0.32
+    });
+    const matInlay = new THREE.MeshPhysicalMaterial({ color: 0x432510, roughness: 0.36, clearcoat: 0.22 });
+
+    let useLakeArt = false;
+    const matTvArt = new THREE.MeshStandardMaterial({
+      map: texTvDesertArt,
+      roughness: 0.86, // Anti-reflection matte display!
+      metalness: 0.0
+    });
+
+    const matFrameBlack = new THREE.MeshPhysicalMaterial({ color: 0x1a1c1e, roughness: 0.38, clearcoat: 0.15 });
+    const matLedStrip = new THREE.MeshStandardMaterial({
+      color: 0xfffaf0,
+      emissive: 0xffc66e,
+      emissiveIntensity: 2.3,
+      roughness: 0.18
+    });
+    const matJoinerySeam = new THREE.LineBasicMaterial({ color: 0x5c4318, transparent: true, opacity: 0.32 });
+
+    // Pre-build 9 distinct cropped gallery photo materials from the 3x3 atlas
+    const galleryPhotoMats = [];
+    for (let r = 0; r < 3; r++) {
+      for (let c = 0; c < 3; c++) {
+        const cellTex = loader.load(galleryAtlasUrl, () => requestRender(false));
+        cellTex.colorSpace = THREE.SRGBColorSpace;
+        cellTex.anisotropy = maxAniso;
+        cellTex.repeat.set(1 / 3, 1 / 3);
+        cellTex.offset.set(c / 3, (2 - r) / 3);
+        galleryPhotoMats.push(new THREE.MeshPhysicalMaterial({
+          map: cellTex,
+          roughness: 0.22,
+          clearcoat: 0.65,
+          clearcoatRoughness: 0.15
+        }));
+      }
+    }
+
+    // --- Architectural Daylight & Studio Shadows ---
+    const hemi = new THREE.HemisphereLight(0xfffdf9, 0xcab89f, 0.88);
+    hemi.position.set(0, 150, 70);
+    scene.add(hemi);
+
+    const sun = new THREE.DirectionalLight(0xfff8ed, 1.45);
+    sun.position.set(-68, 122, 145);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(2048, 2048);
+    sun.shadow.camera.left = -115;
+    sun.shadow.camera.right = 115;
+    sun.shadow.camera.top = 112;
+    sun.shadow.camera.bottom = -18;
+    sun.shadow.camera.near = 20;
+    sun.shadow.camera.far = 360;
+    sun.shadow.bias = -0.0005;
+    sun.shadow.normalBias = 0.02;
+    scene.add(sun);
+
+    const rightWindowLight = new THREE.DirectionalLight(0xf3f7ff, 0.55);
+    rightWindowLight.position.set(110, 68, 95);
+    scene.add(rightWindowLight);
+
+    // Hardwood Floor + Rectangular Dark Walnut Border Inlay
+    const floorMesh = new THREE.Mesh(new THREE.PlaneGeometry(340, 210), matFloor);
+    floorMesh.rotation.x = -Math.PI / 2;
+    floorMesh.position.set(0, 0, 64);
+    floorMesh.receiveShadow = true;
+    scene.add(floorMesh);
+
+    const inlayGroup = new THREE.Group();
+    const bw = 166, bd = 88, bt = 1.6, zCenter = 66;
+    const frontStrip = new THREE.Mesh(new THREE.PlaneGeometry(bw, bt), matInlay);
+    frontStrip.rotation.x = -Math.PI / 2;
+    frontStrip.position.set(0, 0.03, zCenter - bd / 2);
+    const backStrip = new THREE.Mesh(new THREE.PlaneGeometry(bw, bt), matInlay);
+    backStrip.rotation.x = -Math.PI / 2;
+    backStrip.position.set(0, 0.03, zCenter + bd / 2);
+    const leftStrip = new THREE.Mesh(new THREE.PlaneGeometry(bt, bd), matInlay);
+    leftStrip.rotation.x = -Math.PI / 2;
+    leftStrip.position.set(-bw / 2, 0.03, zCenter);
+    const rightStrip = new THREE.Mesh(new THREE.PlaneGeometry(bt, bd), matInlay);
+    rightStrip.rotation.x = -Math.PI / 2;
+    rightStrip.position.set(bw / 2, 0.03, zCenter);
+    inlayGroup.add(frontStrip, backStrip, leftStrip, rightStrip);
+    scene.add(inlayGroup);
+
+    // Dynamic Model Root
+    const buildGroup = new THREE.Group();
+    scene.add(buildGroup);
+
+    let ledAssembly = null;
+    let floorAoMesh = null;
+    let explodableParts = [];
+    let doorPivots = [];
+    let interactiveMeshes = [];
+    let selectionBox = null;
+
+    let isExploded = false;
+    let explodeProgress = 0;
+    let doorsOpen = false;
+    let doorProgress = 0;
+    let ledEnabled = true;
+    let camAnim = null;
+
+    function tagSelectable(root, itemKey, customTitle, extra = {}) {
+      root.traverse((child) => {
+        if (child.isMesh && !child.userData.ignoreRaycast) {
+          child.userData.itemKey = itemKey;
+          child.userData.customTitle = customTitle;
+          child.userData.selectRoot = root;
+          Object.assign(child.userData, extra);
+          interactiveMeshes.push(child);
+        }
+      });
+    }
+
+    function showSelectionOutline(targetObj) {
+      if (selectionBox) {
+        scene.remove(selectionBox);
+        selectionBox.geometry.dispose();
+        selectionBox = null;
+      }
+      if (targetObj) {
+        const box = new THREE.BoxHelper(targetObj, 0x3b82f6);
+        selectionBox = box;
+        scene.add(selectionBox);
+      }
+      requestRender(false);
+    }
+
+    window.highlight3DGroup = function(itemKey) {
+      const match = interactiveMeshes.find((m) => m.userData.itemKey === itemKey);
+      if (match && match.userData.selectRoot) {
+        showSelectionOutline(match.userData.selectRoot);
+      } else {
+        showSelectionOutline(null);
+      }
+    };
+
+    function makeExtrudedMiterPiece(pts2D, depth, material) {
+      const shape = new THREE.Shape();
+      shape.moveTo(pts2D[0][0], pts2D[0][1]);
+      for (let i = 1; i < pts2D.length; i++) {
+        shape.lineTo(pts2D[i][0], pts2D[i][1]);
+      }
+      shape.closePath();
+      const geom = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: false });
+      const mesh = new THREE.Mesh(geom, material);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      const edges = new THREE.LineSegments(new THREE.EdgesGeometry(geom, 25), matJoinerySeam);
+      edges.userData.ignoreRaycast = true;
+      mesh.add(edges);
+      return mesh;
+    }
+
+    // Authentic Meble Furniture Onyx 69" White Console (ONYX-TV-WHITE #43651346)
+    function createOnyxConsole(xLeft, yBottom, labelPrefix, variantOffset) {
+      const w = 68.82; // 0.08" realistic physical cabinet seam between left & right 68.9" units
+      const h = 11.74; // 0.06" realistic physical horizontal stack seam between bottom & top units
+      const carcassD = 11.88;
+      const doorD = 0.72;
+      const totalD = carcassD + doorD; // 12.60" exact depth
+      const borderH = 0.56;            // Authentic champagne-oak top & bottom horizontal borders!
+      const sideT = 0.58;
+
+      const unit = new THREE.Group();
+      unit.position.set(xLeft + 0.04, yBottom, 0);
+
+      // 1. Warm Brushed Champagne-Oak Top & Bottom Borders (flush out to front of doors just like real Meble Onyx!)
+      const borderGeom = new THREE.BoxGeometry(w, borderH, totalD);
+      const botBorder = new THREE.Mesh(borderGeom, matOnyxTrim);
+      botBorder.position.set(w / 2, borderH / 2, totalD / 2);
+      botBorder.castShadow = true;
+      botBorder.receiveShadow = true;
+
+      const topBorder = new THREE.Mesh(borderGeom, matOnyxTrim);
+      topBorder.position.set(w / 2, h - borderH / 2, totalD / 2);
+      topBorder.castShadow = true;
+      topBorder.receiveShadow = true;
+
+      // 2. Interior White Carcass + Dark Shadow Reveal Strip right behind door seams so every gap has crisp 3D shadow depth!
+      const innerH = h - 2 * borderH;
+      const sideGeom = new THREE.BoxGeometry(sideT, innerH, carcassD);
+      const leftSide = new THREE.Mesh(sideGeom, matDoorSideWhite);
+      leftSide.position.set(sideT / 2, h / 2, carcassD / 2);
+      const midDivider = new THREE.Mesh(sideGeom, matCabinetInterior);
+      midDivider.position.set(w / 2, h / 2, (carcassD - 0.3) / 2);
+      const rightSide = new THREE.Mesh(sideGeom, matDoorSideWhite);
+      rightSide.position.set(w - sideT / 2, h / 2, carcassD / 2);
+
+      const backPanel = new THREE.Mesh(new THREE.BoxGeometry(w - 2 * sideT, innerH, 0.35), matCabinetInterior);
+      backPanel.position.set(w / 2, h / 2, 0.22);
+
+      // Dark shadow reveal strips behind center gap & top/bottom door reveals
+      const centerReveal = new THREE.Mesh(new THREE.BoxGeometry(0.55, innerH, 0.3), matShadowReveal);
+      centerReveal.position.set(w / 2, h / 2, carcassD - 0.14);
+      const topReveal = new THREE.Mesh(new THREE.BoxGeometry(w - 0.4, 0.32, 0.25), matShadowReveal);
+      topReveal.position.set(w / 2, h - borderH - 0.08, carcassD - 0.12);
+      const botReveal = new THREE.Mesh(new THREE.BoxGeometry(w - 0.4, 0.32, 0.25), matShadowReveal);
+      botReveal.position.set(w / 2, borderH + 0.08, carcassD - 0.12);
+
+      unit.add(botBorder, topBorder, leftSide, midDivider, rightSide, backPanel, centerReveal, topReveal, botReveal);
+
+      // 3. Two Drop-Down Matte White Onyx Marble Flap Doors (real photographed marble pattern!)
+      const gapX = 0.18; // Crisp 3/16" center & outer reveal
+      const gapY = 0.13; // Crisp reveal against top & bottom champagne-oak borders
+      const doorW = (w - gapX * 3) / 2;
+      const doorH = innerH - gapY * 2;
+
+      for (let d = 0; d < 2; d++) {
+        const pivot = new THREE.Group();
+        const cx = gapX + doorW / 2 + d * (doorW + gapX);
+        pivot.position.set(cx, borderH + gapY, carcassD);
+
+        const faceMat = onyxDoorMaterials[(variantOffset + d) % onyxDoorMaterials.length];
+        // BoxGeometry material order: [+X, -X, +Y, -Y, +Z (front marble face!), -Z (inner door back)]
+        const doorMats = [
+          matDoorSideWhite,
+          matDoorSideWhite,
+          matDoorSideWhite,
+          matDoorSideWhite,
+          faceMat,
+          matCabinetInterior
+        ];
+        const doorMesh = new THREE.Mesh(new THREE.BoxGeometry(doorW, doorH, doorD), doorMats);
+        doorMesh.position.set(0, doorH / 2, doorD / 2);
+        doorMesh.castShadow = true;
+        doorMesh.receiveShadow = true;
+
+        pivot.add(doorMesh);
+        unit.add(pivot);
+        doorPivots.push(pivot);
+      }
+
+      tagSelectable(unit, 'onyx_console', `Meble Onyx 69" Console (${labelPrefix} of 2×2 Stack)`);
+      return unit;
+    }
+
+    // Authentic Art3d 24" x 56.28" Fluted Oak Acoustic Slat Panel (15 three-sided oak slats on deep black PET felt)
+    function createArt3dPanel(xLeft, yBottom, height, idx) {
+      const panelW = 23.94; // 0.06" realistic panel-to-panel seam
+      const feltD = 0.36;
+      const slatD = 0.47;
+      const group = new THREE.Group();
+      group.position.set(xLeft + 0.03, yBottom, 0);
+
+      const felt = new THREE.Mesh(new THREE.BoxGeometry(panelW, height, feltD), matFelt);
+      felt.position.set(panelW / 2, height / 2, feltD / 2);
+      felt.receiveShadow = true;
+      group.add(felt);
+
+      const slatCount = 15;
+      const pitch = panelW / slatCount;
+      const slatW = pitch * 0.64;
+      const slatGeom = new THREE.BoxGeometry(slatW, height, slatD);
+
+      for (let i = 0; i < slatCount; i++) {
+        const slat = new THREE.Mesh(slatGeom, matOakSlat);
+        slat.position.set(pitch * (i + 0.5), height / 2, feltD + slatD / 2);
+        slat.castShadow = true;
+        slat.receiveShadow = true;
+        group.add(slat);
+      }
+
+      tagSelectable(group, 'art3d_panel', `Art3d Wood Slat Acoustic Panel #${idx} (24" × ${height.toFixed(2)}")`);
+      return group;
+    }
+
+    // Authentic 3x3 Framed B&W Family Gallery Photos (with real photos, museum mats, glass sheen & soft drop shadows)
+    function createPhotoGrid(centerX, centerY, cols) {
+      const g = new THREE.Group();
+      const frameW = 8.5;
+      const frameH = 8.5;
+      const frameT = 0.48;
+      const border = 0.42;
+      const gap = 2.05;
+      const rows = 3;
+
+      const shadowMat = new THREE.MeshBasicMaterial({
+        map: softAoTex,
+        transparent: true,
+        depthWrite: false,
+        opacity: 0.48
+      });
+
+      let pIdx = 0;
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const fx = centerX + (c - (cols - 1) / 2) * (frameW + gap);
+          const fy = centerY + ((rows - 1) / 2 - r) * (frameH + gap);
+
+          const item = new THREE.Group();
+          item.position.set(fx, fy, 0.86);
+
+          // Soft contact shadow on slats
+          const sh = new THREE.Mesh(new THREE.PlaneGeometry(frameW + 1.1, frameH + 1.1), shadowMat);
+          sh.position.set(0.15, -0.2, 0.02);
+          sh.userData.ignoreRaycast = true;
+          item.add(sh);
+
+          // 4-sided black gallery frame molding
+          const topB = new THREE.Mesh(new THREE.BoxGeometry(frameW, border, frameT), matFrameBlack);
+          topB.position.set(0, frameH / 2 - border / 2, frameT / 2);
+          const botB = new THREE.Mesh(new THREE.BoxGeometry(frameW, border, frameT), matFrameBlack);
+          botB.position.set(0, -frameH / 2 + border / 2, frameT / 2);
+          const lftB = new THREE.Mesh(new THREE.BoxGeometry(border, frameH - 2 * border, frameT), matFrameBlack);
+          lftB.position.set(-frameW / 2 + border / 2, 0, frameT / 2);
+          const rgtB = new THREE.Mesh(new THREE.BoxGeometry(border, frameH - 2 * border, frameT), matFrameBlack);
+          rgtB.position.set(frameW / 2 - border / 2, 0, frameT / 2);
+          topB.castShadow = botB.castShadow = lftB.castShadow = rgtB.castShadow = true;
+          item.add(topB, botB, lftB, rgtB);
+
+          // Real matted B&W photo cell + clearcoat glass reflection
+          const photoPlane = new THREE.Mesh(
+            new THREE.PlaneGeometry(frameW - 2 * border + 0.04, frameH - 2 * border + 0.04),
+            galleryPhotoMats[pIdx % galleryPhotoMats.length]
+          );
+          photoPlane.position.z = frameT * 0.82;
+          item.add(photoPlane);
+
+          g.add(item);
+          pIdx++;
+        }
+      }
+      return g;
+    }
+
+    // Authentic Walmart onn. 65" The Fresco Art Gallery TV (4 mitered magnetic Golden-Brown wood rails + IR sensor + matte screen)
+    function createOnnFrescoTV(tvW, tvH, tvDiag) {
+      const tvGroup = new THREE.Group();
+      const depth = 1.60;
+      const frameFace = 1.18; // Magnetic Golden-Brown wood bezel width
+
+      // Soft wall contact shadow behind flush-mounted Fresco TV
+      const tvShadow = new THREE.Mesh(
+        new THREE.PlaneGeometry(tvW + 3.2, tvH + 3.2),
+        new THREE.MeshBasicMaterial({ map: softAoTex, transparent: true, depthWrite: false, opacity: 0.52 })
+      );
+      tvShadow.position.set(0.3, -0.45, 0.05);
+      tvShadow.userData.ignoreRaycast = true;
+      tvGroup.add(tvShadow);
+
+      // 4 Mitered Magnetic Wood Frame Rails (true 45° corners + directional wood grain!)
+      const topRail = makeExtrudedMiterPiece(
+        [
+          [-tvW / 2, tvH / 2],
+          [ tvW / 2, tvH / 2],
+          [ tvW / 2 - frameFace, tvH / 2 - frameFace],
+          [-tvW / 2 + frameFace, tvH / 2 - frameFace]
+        ],
+        depth,
+        matFrescoFrameH
+      );
+      const botRail = makeExtrudedMiterPiece(
+        [
+          [-tvW / 2 + frameFace, -tvH / 2 + frameFace],
+          [ tvW / 2 - frameFace, -tvH / 2 + frameFace],
+          [ tvW / 2, -tvH / 2],
+          [-tvW / 2, -tvH / 2]
+        ],
+        depth,
+        matFrescoFrameH
+      );
+      const leftRail = makeExtrudedMiterPiece(
+        [
+          [-tvW / 2, tvH / 2],
+          [-tvW / 2 + frameFace, tvH / 2 - frameFace],
+          [-tvW / 2 + frameFace, -tvH / 2 + frameFace],
+          [-tvW / 2, -tvH / 2]
+        ],
+        depth,
+        matFrescoFrameV
+      );
+      const rightRail = makeExtrudedMiterPiece(
+        [
+          [tvW / 2 - frameFace, tvH / 2 - frameFace],
+          [tvW / 2, tvH / 2],
+          [tvW / 2, -tvH / 2],
+          [tvW / 2 - frameFace, -tvH / 2 + frameFace]
+        ],
+        depth,
+        matFrescoFrameV
+      );
+      tvGroup.add(topRail, botRail, leftRail, rightRail);
+
+      // Inner dark recessed bezel shadow lip (0.18" deep reveal around matte panel)
+      const innerW = tvW - 2 * frameFace;
+      const innerH = tvH - 2 * frameFace;
+      const chassis = new THREE.Mesh(new THREE.BoxGeometry(innerW + 0.2, innerH + 0.2, depth - 0.18), matShadowReveal);
+      chassis.position.set(0, 0, (depth - 0.18) / 2);
+      tvGroup.add(chassis);
+
+      // Anti-Reflection Matte 4K Display Panel
+      const screen = new THREE.Mesh(new THREE.PlaneGeometry(innerW - 0.16, innerH - 0.16), matTvArt);
+      screen.position.set(0, 0, depth - 0.14);
+      tvGroup.add(screen);
+
+      // Signature bottom-center dark IR / ambient light sensor notch on onn. The Fresco frame!
+      const sensor = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.22, 0.12), matShadowReveal);
+      sensor.position.set(0, -tvH / 2 + 0.34, depth - 0.02);
+      tvGroup.add(sensor);
+
+      tagSelectable(
+        tvGroup,
+        'frame_tv',
+        tvDiag === 65
+          ? `Walmart onn. 65" The Fresco Art Gallery 4K Google TV (${tvW}" W × ${tvH}" H × 1.6" D)`
+          : `${tvDiag}" Art Frame 4K TV (${tvW}" W × ${tvH}" H)`
+      );
+      return tvGroup;
+    }
+
+    function rebuild3D() {
+      while (buildGroup.children.length > 0) {
+        buildGroup.remove(buildGroup.children[0]);
+      }
+      if (selectionBox) {
+        scene.remove(selectionBox);
+        selectionBox = null;
+      }
+      labelsLayer.innerHTML = '';
+      explodableParts = [];
+      doorPivots = [];
+      interactiveMeshes = [];
+
+      const st = window.getBuildState();
+      const wallH = 81.0;
+      const wallW = st.wallW;
+      const topT = 1.125;
+      const topD = 12.75;
+      const consoleW = 68.9;
+      const consoleH = 11.8;
+      const stackH = consoleH * 2;
+      const totalTopH = stackH + topT;
+
+      const totalUnitW = consoleW * 2 + (st.bothWaterfalls ? 2 * topT : topT);
+      const centerSeamX = st.bothWaterfalls ? 0 : (wallW / 2 - consoleW);
+      const leftInnerX = centerSeamX - consoleW;
+      const leftOuterX = leftInnerX - topT;
+      const rightInnerX = centerSeamX + consoleW;
+      const rightOuterX = st.bothWaterfalls ? rightInnerX + topT : rightInnerX;
+
+      // 1. Limewash Feature Wall + Architectural Room Framing (Soffit, Ceiling, Side Hallway/Doorway Context)
+      const wallMesh = new THREE.Mesh(new THREE.BoxGeometry(wallW, wallH, 5.0), matLimewash);
+      wallMesh.position.set(0, wallH / 2, -2.5);
+      wallMesh.receiveShadow = true;
+      buildGroup.add(wallMesh);
+      tagSelectable(wallMesh, 'feature_wall', 'Color Atelier Lime Paint — Linen Beige + Habitat (2-Coat Layer)');
+
+      // Soft under-soffit ambient occlusion gradient across top of feature wall
+      const soffitAo = new THREE.Mesh(
+        new THREE.PlaneGeometry(wallW, 7.5),
+        new THREE.MeshBasicMaterial({ map: soffitAoTex, transparent: true, depthWrite: false })
+      );
+      soffitAo.position.set(0, wallH - 3.75, 0.03);
+      soffitAo.userData.ignoreRaycast = true;
+      buildGroup.add(soffitAo);
+
+      // White Overhead Architectural Soffit (81" underside) + Upper Ceiling Context
+      const soffit = new THREE.Mesh(new THREE.BoxGeometry(wallW + 14, 11.0, 22.0), matDrywall);
+      soffit.position.set(0, wallH + 5.5, 6.0);
+      soffit.castShadow = true;
+      soffit.receiveShadow = true;
+      buildGroup.add(soffit);
+
+      const upperCeiling = new THREE.Mesh(new THREE.BoxGeometry(280, 3.0, 140), matDrywall);
+      upperCeiling.position.set(0, wallH + 12.5, 45);
+      upperCeiling.userData.ignoreRaycast = true;
+      buildGroup.add(upperCeiling);
+
+      // Recessed Left Hallway Back Wall & Right Kitchen Doorway Frame (matches real house photo without blocking camera orbit!)
+      const leftHallWall = new THREE.Mesh(new THREE.BoxGeometry(58, wallH + 11, 3.0), matDrywall);
+      leftHallWall.position.set(-wallW / 2 - 29, (wallH + 11) / 2, -26);
+      leftHallWall.receiveShadow = true;
+      leftHallWall.userData.ignoreRaycast = true;
+      buildGroup.add(leftHallWall);
+
+      const rightWingWall = new THREE.Mesh(new THREE.BoxGeometry(58, wallH + 11, 3.0), matDrywall);
+      rightWingWall.position.set(wallW / 2 + 29, (wallH + 11) / 2, -4);
+      rightWingWall.receiveShadow = true;
+      rightWingWall.userData.ignoreRaycast = true;
+      buildGroup.add(rightWingWall);
+
+      // Doorway trim casing on right wing wall (peek into bright white kitchen)
+      const doorFrameL = new THREE.Mesh(new THREE.BoxGeometry(2.6, 77, 1.2), matTrimWhite);
+      doorFrameL.position.set(wallW / 2 + 5.5, 38.5, -2.1);
+      const doorFrameT = new THREE.Mesh(new THREE.BoxGeometry(38, 2.6, 1.2), matTrimWhite);
+      doorFrameT.position.set(wallW / 2 + 23.2, 75.7, -2.1);
+      doorFrameL.userData.ignoreRaycast = doorFrameT.userData.ignoreRaycast = true;
+      buildGroup.add(doorFrameL, doorFrameT);
+
+      // Soft Floor Contact Shadow (Ambient Occlusion) directly beneath the 140.05" x 12.75" console & waterfalls
+      floorAoMesh = new THREE.Mesh(
+        new THREE.PlaneGeometry(totalUnitW + 5.0, topD + 5.5),
+        new THREE.MeshBasicMaterial({ map: softAoTex, transparent: true, depthWrite: false, opacity: 0.72 })
+      );
+      floorAoMesh.rotation.x = -Math.PI / 2;
+      floorAoMesh.position.set((leftOuterX + rightOuterX) / 2, 0.045, topD / 2 + 0.4);
+      floorAoMesh.userData.ignoreRaycast = true;
+      buildGroup.add(floorAoMesh);
+
+      // 2. 2x2 Floor-Standing Meble Onyx 69" White Marble Consoles (with authentic borders & door pattern variation)
+      const cBL = createOnyxConsole(leftInnerX,  0,        'Bottom-Left',  0);
+      const cBR = createOnyxConsole(centerSeamX, 0,        'Bottom-Right', 2);
+      const cTL = createOnyxConsole(leftInnerX,  consoleH, 'Top-Left',     1);
+      const cTR = createOnyxConsole(centerSeamX, consoleH, 'Top-Right',    3);
+      buildGroup.add(cBL, cBR, cTL, cTR);
+
+      // 3. Four Exact IKEA EKBACKEN Light Oak Cut Pieces (real oak grain + true 45° miter bevels)
+      const leftTopMesh = makeExtrudedMiterPiece(
+        [
+          [leftOuterX, totalTopH],
+          [centerSeamX - 0.025, totalTopH],
+          [centerSeamX - 0.025, stackH],
+          [leftInnerX, stackH]
+        ],
+        topD,
+        matOakHoriz
+      );
+      tagSelectable(leftTopMesh, 'ekbacken_top', 'EKBACKEN Strip A — Left Top Half (70.03" × 12.75")');
+      buildGroup.add(leftTopMesh);
+      explodableParts.push({
+        obj: leftTopMesh,
+        base: new THREE.Vector3(0, 0, 0),
+        offset: new THREE.Vector3(-4, 11.5, 0),
+        anchor: new THREE.Vector3((leftOuterX + centerSeamX) / 2, totalTopH + 1, topD / 2),
+        label: 'Left Top: 70.03" × 12.75" (45° L)'
+      });
+
+      const leftLegMesh = makeExtrudedMiterPiece(
+        [
+          [leftOuterX, totalTopH],
+          [leftInnerX, stackH],
+          [leftInnerX, 0],
+          [leftOuterX, 0]
+        ],
+        topD,
+        matOakVert
+      );
+      tagSelectable(leftLegMesh, 'ekbacken_leg', 'EKBACKEN Strip A — Left Waterfall Leg (24.73" × 12.75")');
+      buildGroup.add(leftLegMesh);
+      explodableParts.push({
+        obj: leftLegMesh,
+        base: new THREE.Vector3(0, 0, 0),
+        offset: new THREE.Vector3(-13, 2.5, 0),
+        anchor: new THREE.Vector3(leftOuterX - 1, stackH * 0.55, topD / 2),
+        label: 'Left Waterfall: 24.73" (45° bevel)'
+      });
+
+      const rightTopPts = st.bothWaterfalls
+        ? [
+            [centerSeamX + 0.025, totalTopH],
+            [rightOuterX, totalTopH],
+            [rightInnerX, stackH],
+            [centerSeamX + 0.025, stackH]
+          ]
+        : [
+            [centerSeamX + 0.025, totalTopH],
+            [rightInnerX, totalTopH],
+            [rightInnerX, stackH],
+            [centerSeamX + 0.025, stackH]
+          ];
+      const rightTopMesh = makeExtrudedMiterPiece(rightTopPts, topD, matOakHoriz);
+      tagSelectable(
+        rightTopMesh,
+        'ekbacken_top',
+        `EKBACKEN Strip B — Right Top Half (${st.bothWaterfalls ? '70.03"' : '68.90"'} × 12.75", Rotated 180°)`
+      );
+      buildGroup.add(rightTopMesh);
+      explodableParts.push({
+        obj: rightTopMesh,
+        base: new THREE.Vector3(0, 0, 0),
+        offset: new THREE.Vector3(4, 11.5, 0),
+        anchor: new THREE.Vector3((centerSeamX + rightOuterX) / 2, totalTopH + 1, topD / 2),
+        label: `Right Top: ${st.bothWaterfalls ? '70.03" (45° R)' : '68.90" (Square)'}`
+      });
+
+      if (st.bothWaterfalls) {
+        const rightLegMesh = makeExtrudedMiterPiece(
+          [
+            [rightOuterX, totalTopH],
+            [rightOuterX, 0],
+            [rightInnerX, 0],
+            [rightInnerX, stackH]
+          ],
+          topD,
+          matOakVert
+        );
+        tagSelectable(rightLegMesh, 'ekbacken_leg', 'EKBACKEN Strip B — Right Waterfall Leg (24.73" × 12.75")');
+        buildGroup.add(rightLegMesh);
+        explodableParts.push({
+          obj: rightLegMesh,
+          base: new THREE.Vector3(0, 0, 0),
+          offset: new THREE.Vector3(13, 2.5, 0),
+          anchor: new THREE.Vector3(rightOuterX + 1, stackH * 0.55, topD / 2),
+          label: 'Right Waterfall: 24.73" (45° bevel)'
+        });
+      }
+
+      // 4. Right-Aligned Art3d Fluted Oak Acoustic Slat Panels + Real 3x3 Framed B&W Family Photos
+      const panelH = wallH - totalTopH;
+      const totalPanelW = st.panelCount * 24.0;
+      const panelsStartX = rightOuterX - totalPanelW;
+
+      for (let p = 0; p < st.panelCount; p++) {
+        const px = panelsStartX + p * 24.0;
+        const pGroup = createArt3dPanel(px, totalTopH, panelH, p + 1);
+        buildGroup.add(pGroup);
+        explodableParts.push({
+          obj: pGroup,
+          base: new THREE.Vector3(px + 0.03, totalTopH, 0),
+          offset: new THREE.Vector3(p === 0 ? -1.5 : 5.5, 4, 8),
+          anchor: new THREE.Vector3(12, p === 0 ? panelH * 0.68 : panelH * 0.36, 1),
+          isLocalAnchor: true,
+          label: `Art3d Panel #${p + 1}: 24" × 56.28"`
+        });
+      }
+
+      const photos = createPhotoGrid(
+        panelsStartX + totalPanelW / 2,
+        totalTopH + panelH * 0.5,
+        st.panelCount === 2 ? 3 : 2
+      );
+      buildGroup.add(photos);
+      explodableParts.push({
+        obj: photos,
+        base: new THREE.Vector3(0, 0, 0),
+        offset: new THREE.Vector3(3.5, 4, 11.5)
+      });
+
+      // 5. Authentic Walmart onn. 65" The Fresco Art Gallery 4K Google TV (4 mitered wood rails + IR sensor + matte art)
+      const tvDims = {
+        55: { w: 48.5, h: 28.0 },
+        65: { w: 59.1, h: 34.5 },
+        75: { w: 65.8, h: 37.7 },
+        85: { w: 74.6, h: 42.7 }
+      }[st.tvDiag];
+
+      const openLeftW = panelsStartX - leftOuterX;
+      const tvCenterX = leftOuterX + openLeftW / 2;
+      const vertMargin = panelH - tvDims.h;
+      const gapBelowTv = Math.min(7.5, Math.max(3, vertMargin * 0.38));
+      const tvCenterY = totalTopH + gapBelowTv + tvDims.h / 2;
+
+      const tvGroup = createOnnFrescoTV(tvDims.w, tvDims.h, st.tvDiag);
+      tvGroup.position.set(tvCenterX, tvCenterY, 0.02);
+      buildGroup.add(tvGroup);
+
+      // 6. Seamless Continuous Linear COB LED Strip
+      ledAssembly = new THREE.Group();
+      const stripW = totalUnitW - 1.2;
+      const stripCenterX = (leftOuterX + rightOuterX) / 2;
+
+      const diffuserBar = new THREE.Mesh(new THREE.BoxGeometry(stripW, 0.30, 0.42), matLedStrip);
+      diffuserBar.position.set(stripCenterX, totalTopH + 0.15, 0.22);
+      ledAssembly.add(diffuserBar);
+
+      const wallAreaLight = new THREE.RectAreaLight(0xffc370, 3.8, stripW, 2.4);
+      wallAreaLight.position.set(stripCenterX, totalTopH + 1.2, 2.2);
+      wallAreaLight.lookAt(stripCenterX, totalTopH + 6.5, -1.0);
+      ledAssembly.add(wallAreaLight);
+
+      const topAreaLight = new THREE.RectAreaLight(0xffc97d, 2.6, stripW, 1.8);
+      topAreaLight.position.set(stripCenterX, totalTopH + 1.3, 0.35);
+      topAreaLight.lookAt(stripCenterX, totalTopH, 5.0);
+      ledAssembly.add(topAreaLight);
+
+      const leftWashW = Math.max(4, panelsStartX - (leftOuterX + 0.4));
+      const wallWashMat = new THREE.MeshBasicMaterial({
+        map: coveGlowTex,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        opacity: 0.44
+      });
+      const leftWallWash = new THREE.Mesh(new THREE.PlaneGeometry(leftWashW, 8.5), wallWashMat);
+      leftWallWash.position.set((leftOuterX + 0.4 + panelsStartX) / 2, totalTopH + 4.25, 0.06);
+      leftWallWash.userData.ignoreRaycast = true;
+      ledAssembly.add(leftWallWash);
+
+      const slatWashW = Math.max(4, (rightOuterX - 0.4) - panelsStartX);
+      const slatWashMat = new THREE.MeshBasicMaterial({
+        map: coveGlowTex,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        opacity: 0.28
+      });
+      const slatWash = new THREE.Mesh(new THREE.PlaneGeometry(slatWashW, 6.2), slatWashMat);
+      slatWash.position.set((panelsStartX + rightOuterX - 0.4) / 2, totalTopH + 3.1, 0.88);
+      slatWash.userData.ignoreRaycast = true;
+      ledAssembly.add(slatWash);
+
+      const counterSheenMat = new THREE.MeshBasicMaterial({
+        map: coveGlowTex,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        opacity: 0.28
+      });
+      const counterSheen = new THREE.Mesh(new THREE.PlaneGeometry(stripW, 3.6), counterSheenMat);
+      counterSheen.rotation.x = -Math.PI / 2;
+      counterSheen.rotation.z = Math.PI;
+      counterSheen.position.set(stripCenterX, totalTopH + 0.03, 2.1);
+      counterSheen.userData.ignoreRaycast = true;
+      ledAssembly.add(counterSheen);
+
+      ledAssembly.visible = ledEnabled && explodeProgress < 0.25;
+      buildGroup.add(ledAssembly);
+
+      for (const item of explodableParts) {
+        if (item.label) {
+          const div = document.createElement('div');
+          div.className = 'label-3d';
+          div.textContent = item.label;
+          labelsLayer.appendChild(div);
+          item.el = div;
+        }
+      }
+
+      applyAnimStates();
+      requestRender(true);
+    }
+
+    function applyAnimStates() {
+      for (const item of explodableParts) {
+        item.obj.position.set(
+          item.base.x + item.offset.x * explodeProgress,
+          item.base.y + item.offset.y * explodeProgress,
+          item.base.z + item.offset.z * explodeProgress
+        );
+      }
+      const openAngle = doorProgress * (Math.PI * 0.43);
+      for (const pivot of doorPivots) {
+        pivot.rotation.x = openAngle;
+      }
+      if (ledAssembly) {
+        ledAssembly.visible = ledEnabled && explodeProgress < 0.25;
+      }
+      if (selectionBox) {
+        selectionBox.update();
+      }
+    }
+
+    function updateLabels() {
+      if (explodeProgress < 0.15) {
+        labelsLayer.classList.add('hidden');
+        return;
+      }
+      labelsLayer.classList.remove('hidden');
+      const w = container.clientWidth;
+      const h = container.clientHeight;
+      const v = new THREE.Vector3();
+
+      for (const item of explodableParts) {
+        if (!item.el) continue;
+        if (item.isLocalAnchor) {
+          v.copy(item.anchor).applyMatrix4(item.obj.matrixWorld);
+        } else {
+          v.copy(item.anchor).add(item.obj.position);
+        }
+        v.project(camera);
+        if (v.z > 1) {
+          item.el.style.display = 'none';
+        } else {
+          item.el.style.display = 'block';
+          item.el.style.left = `${(v.x * 0.5 + 0.5) * w}px`;
+          item.el.style.top = `${(-v.y * 0.5 + 0.5) * h}px`;
+        }
+      }
+    }
+
+    // --- Camera Presets ---
+    const presets = {
+      perspective: { pos: new THREE.Vector3(-42, 48, 164), target: new THREE.Vector3(0, 39, 5) },
+      front:       { pos: new THREE.Vector3(0, 42, 178),   target: new THREE.Vector3(0, 41, 0) },
+      miter:       { pos: new THREE.Vector3(-88, 29, 46),  target: new THREE.Vector3(-56, 18, 8) },
+      top:         { pos: new THREE.Vector3(0, 185, 62),   target: new THREE.Vector3(0, 20, 6) }
+    };
+
+    document.querySelectorAll('[data-cam]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('[data-cam]').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        const p = presets[btn.dataset.cam];
+        camAnim = {
+          startPos: camera.position.clone(),
+          endPos: p.pos.clone(),
+          startTarget: controls.target.clone(),
+          endTarget: p.target.clone(),
+          t: 0
+        };
+        requestRender(false);
+      });
+    });
+
+    // --- Action Toggles ---
+    const btnExplode = document.getElementById('btn-explode');
+    btnExplode.addEventListener('click', () => {
+      isExploded = !isExploded;
+      btnExplode.classList.toggle('accent-active', isExploded);
+      btnExplode.textContent = isExploded ? 'Assemble Pieces' : 'Explode Cut Pieces';
+      requestRender(true);
+    });
+
+    const btnDoors = document.getElementById('btn-doors');
+    btnDoors.addEventListener('click', () => {
+      doorsOpen = !doorsOpen;
+      btnDoors.classList.toggle('active', doorsOpen);
+      btnDoors.textContent = doorsOpen ? 'Close Flap Doors' : 'Open Flap Doors';
+      requestRender(true);
+    });
+
+    const btnLed = document.getElementById('btn-led');
+    btnLed.addEventListener('click', () => {
+      ledEnabled = !ledEnabled;
+      btnLed.classList.toggle('active', ledEnabled);
+      if (ledAssembly) ledAssembly.visible = ledEnabled && explodeProgress < 0.25;
+      requestRender(false);
+    });
+
+    const btnArt = document.getElementById('btn-art');
+    btnArt.addEventListener('click', () => {
+      useLakeArt = !useLakeArt;
+      btnArt.classList.toggle('active', useLakeArt);
+      matTvArt.map = useLakeArt ? texTvLakeArt : texTvDesertArt;
+      matTvArt.needsUpdate = true;
+      requestRender(false);
+    });
+
+    // --- Sync Shared Inputs ---
+    ['inp-wallw', 'sel-panels', 'sel-tv', 'sel-joint'].forEach((id) => {
+      const handler = () => {
+        window.render2D();
+        rebuild3D();
+        window.selectInspectorItem(window.currentItemKey);
+      };
+      document.getElementById(id).addEventListener('input', handler);
+      document.getElementById(id).addEventListener('change', handler);
+    });
+
+    // --- Click-to-Inspect Raycasting ---
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    let downX = 0, downY = 0;
+
+    renderer.domElement.addEventListener('pointerdown', (e) => {
+      downX = e.clientX;
+      downY = e.clientY;
+    });
+
+    renderer.domElement.addEventListener('pointerup', (e) => {
+      if (Math.hypot(e.clientX - downX, e.clientY - downY) > 5) return;
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObjects(interactiveMeshes, false);
+      if (hits.length > 0) {
+        const hit = hits[0].object;
+        if (hit.userData.itemKey) {
+          window.selectInspectorItem(hit.userData.itemKey, hit.userData.customTitle);
+          showSelectionOutline(hit.userData.selectRoot);
+        }
+      }
+    });
+
+    const ro = new ResizeObserver(() => {
+      if (!container.clientWidth || !container.clientHeight) return;
+      camera.aspect = container.clientWidth / container.clientHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(container.clientWidth, container.clientHeight);
+      requestRender(false);
+    });
+    ro.observe(container);
+
+    rebuild3D();
+
+    function animate() {
+      requestAnimationFrame(animate);
+
+      const targetExplode = isExploded ? 1 : 0;
+      const targetDoors = doorsOpen ? 1 : 0;
+      let dirty = false;
+
+      if (Math.abs(explodeProgress - targetExplode) > 0.001) {
+        explodeProgress += (targetExplode - explodeProgress) * 0.12;
+        dirty = true;
+      } else if (explodeProgress !== targetExplode) {
+        explodeProgress = targetExplode;
+        dirty = true;
+      }
+
+      if (Math.abs(doorProgress - targetDoors) > 0.001) {
+        doorProgress += (targetDoors - doorProgress) * 0.14;
+        dirty = true;
+      } else if (doorProgress !== targetDoors) {
+        doorProgress = targetDoors;
+        dirty = true;
+      }
+
+      if (dirty) {
+        applyAnimStates();
+        requestRender(true);
+      }
+
+      if (camAnim) {
+        camAnim.t = Math.min(1, camAnim.t + 0.08);
+        const ease = 1 - Math.pow(1 - camAnim.t, 3);
+        camera.position.lerpVectors(camAnim.startPos, camAnim.endPos, ease);
+        controls.target.lerpVectors(camAnim.startTarget, camAnim.endTarget, ease);
+        if (camAnim.t >= 1) camAnim = null;
+        requestRender(false);
+      }
+
+      if (controls.update()) {
+        needsRender = true;
+      }
+
+      if (needsRender) {
+        needsRender = false;
+        updateLabels();
+        renderer.render(scene, camera);
+      }
+    }
+
+    animate();
+  </script>
+</body>
+</html>

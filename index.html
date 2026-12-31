@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Home 3D Model &amp; Renovation Hub — Interactive 2-Story Architectural Planner</title>
+  <meta
+    name="description"
+    content="Interactive true-to-scale 2-story 3D home model, calibrated architectural floor plans, before-and-after room photography, and DIY renovation project dossiers."
+  />
+  <link rel="icon" href="data:," />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="./index.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="site-header-inner">
+      <div class="brand-block">
+        <h1>Home 3D Model &amp; Renovation Hub</h1>
+        <p class="brand-subtitle">
+          True-to-scale 2-story Three.js architectural twin (1 unit = 1&Prime;) &middot; Stock vs. As-Built &amp; Planned Renovations
+        </p>
+      </div>
+      <nav class="top-nav" aria-label="Primary Navigation">
+        <a id="nav-3d-explorer" class="nav-link" href="#explorer-section">3D Home Explorer</a>
+        <a id="nav-floorplans" class="nav-link" href="#floorplans-section">2D Floor Plans</a>
+        <a id="nav-projects" class="nav-link" href="#projects-section">Renovation Projects</a>
+        <a id="nav-media-wall-planner" class="nav-link primary-cta" href="./media-wall/index.html">
+          Media Wall Cut Planner &rarr;
+        </a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="main-shell">
+    <!-- Summary Metrics Strip -->
+    <section class="metrics-strip" aria-label="Home & Renovation Overview">
+      <div class="metric-item">
+        <span class="metric-label">Home Envelope</span>
+        <span class="metric-value">~1,110 sq ft</span>
+        <span class="metric-note">2-story 3BR / 2BA + 194 sq ft Alfresco Patio &amp; Balcony</span>
+      </div>
+      <div class="metric-item">
+        <span class="metric-label">Scale Calibration</span>
+        <span class="metric-value">140.75&Prime; &times; 81.00&Prime;</span>
+        <span class="metric-note">Anchored to physical tape-measured Living Room Media Wall</span>
+      </div>
+      <div class="metric-item">
+        <span class="metric-label">Project 01 &middot; Living Room</span>
+        <span class="metric-value">Installed</span>
+        <span class="metric-note">2&times;2 Onyx + EKBACKEN Oak Waterfall + Art3d Slats + 65&Prime; Fresco TV</span>
+      </div>
+      <div class="metric-item">
+        <span class="metric-label">Project 02 &middot; Kitchen</span>
+        <span class="metric-value">&lt; $5,000 DIY</span>
+        <span class="metric-note">Two-tone rift white oak lowers, workstation sink &amp; warm counters</span>
+      </div>
+    </section>
+
+    <!-- 1. Interactive 3D Whole-Home Explorer -->
+    <section id="explorer-section" class="explorer-grid" aria-label="Interactive 3D Home Explorer">
+      <div class="panel-surface">
+        <div class="viewer-toolbar">
+          <div class="toolbar-row">
+            <div class="control-cluster" role="group" aria-label="Renovation State">
+              <span class="cluster-label">Renovation State:</span>
+              <button id="btn-reno-stock" type="button" class="seg-btn" data-reno="stock">
+                Stock (Before)
+              </button>
+              <button id="btn-reno-current" type="button" class="seg-btn reno-active" data-reno="current">
+                Current (Media Wall Done)
+              </button>
+              <button id="btn-reno-planned" type="button" class="seg-btn" data-reno="planned">
+                + Planned Kitchen Remodel
+              </button>
+            </div>
+
+            <div class="control-cluster" role="group" aria-label="Wall & Camera Utilities">
+              <button id="btn-toggle-cutaway" type="button" class="seg-btn active">
+                Cutaway Walls: ON
+              </button>
+              <button id="btn-reset-camera" type="button" class="seg-btn">
+                Reset View
+              </button>
+            </div>
+          </div>
+
+          <div class="toolbar-row">
+            <div class="control-cluster" role="group" aria-label="Floor Level View">
+              <span class="cluster-label">Floor View:</span>
+              <button id="btn-floor-exploded" type="button" class="seg-btn active" data-floor="exploded">
+                Exploded 2-Story
+              </button>
+              <button id="btn-floor-dollhouse" type="button" class="seg-btn" data-floor="dollhouse">
+                Stacked Dollhouse
+              </button>
+              <button id="btn-floor-f1" type="button" class="seg-btn" data-floor="f1">
+                1st Floor Only
+              </button>
+              <button id="btn-floor-f2" type="button" class="seg-btn" data-floor="f2">
+                2nd Floor Only
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div id="canvas-stage" class="canvas-stage">
+          <canvas id="home-3d-canvas"></canvas>
+          <div class="canvas-hud">
+            <div class="hud-badge">
+              <strong>Active View:</strong> <span id="hud-state-text">Current As-Built (Living Room Media Wall Installed)</span>
+            </div>
+            <div class="hud-badge">
+              Drag to orbit &middot; Scroll to zoom &middot; Right-drag to pan &middot; Click any room
+            </div>
+          </div>
+        </div>
+
+        <div id="room-preset-bar" class="room-bar" role="navigation" aria-label="Room Camera Presets"></div>
+      </div>
+
+      <!-- Right-Side Synchronized Room & Photo Inspector -->
+      <aside class="panel-surface inspector-panel" aria-label="Selected Room Details">
+        <div class="inspector-header">
+          <div>
+            <h2 id="insp-title" class="inspector-title">2-Story Home — 3BR / 2BA + Alfresco Patio</h2>
+            <p id="insp-dims" class="inspector-dims">~1,110 sq ft interior · 22' 5" × 23' 6" footprint</p>
+          </div>
+          <span id="insp-status" class="status-pill done">1 Active Build</span>
+        </div>
+
+        <div class="photo-viewer">
+          <div class="photo-frame">
+            <img id="insp-photo-img" src="assets/photos/living-media-wall-after.jpg" alt="Selected room reference view" />
+            <div class="photo-caption-bar">
+              <span id="insp-photo-caption">After — Living Room Media Wall</span>
+              <span id="insp-photo-count">1 / 4</span>
+            </div>
+          </div>
+          <div id="insp-photo-thumbs" class="photo-thumbs"></div>
+        </div>
+
+        <p id="insp-summary" class="inspector-summary"></p>
+
+        <ul id="insp-specs" class="spec-list"></ul>
+
+        <div id="insp-cta-wrap"></div>
+      </aside>
+    </section>
+
+    <!-- 2. Interactive 2D Calibrated Architectural Floor Plans -->
+    <section id="floorplans-section" class="section-block" aria-label="Calibrated 2-Story Floor Plans">
+      <div class="section-heading-row">
+        <h2>Calibrated 2-Story Floor Plans (Click Any Room to Fly Camera)</h2>
+        <p>Dimensions derived at <code>0.3572&Prime;/px</code> from the verified <code>140.75&Prime;</code> Living Room Media Wall</p>
+      </div>
+
+      <div class="panel-surface floorplan-layout">
+        <div class="svg-blueprint-wrap">
+          <svg viewBox="0 0 820 430" role="img" aria-label="Interactive First Floor and Second Floor Calibrated Blueprint">
+            <defs>
+              <style>
+                .bp-label { font-family: "Plus Jakarta Sans", sans-serif; font-weight: 700; font-size: 11px; fill: #18202c; pointer-events: none; }
+                .bp-dim { font-family: "JetBrains Mono", monospace; font-size: 9.5px; fill: #4a5568; pointer-events: none; }
+                .bp-head { font-family: "Plus Jakarta Sans", sans-serif; font-weight: 700; font-size: 13px; fill: #18202c; }
+              </style>
+            </defs>
+
+            <!-- ================= FIRST FLOOR (Left: x=30..380) ================= -->
+            <text x="30" y="22" class="bp-head">FIRST FLOOR + ALFRESCO PATIO (~555 sq ft + 194 sq ft)</text>
+
+            <!-- Alfresco Patio (y=36..126) -->
+            <rect class="fp-room-zone" data-fp-room="patio" x="30" y="36" width="336" height="90"
+              fill="#d8c3a5" fill-opacity="0.26" stroke="#8c5a3c" stroke-width="1.8" stroke-dasharray="5 3" />
+            <rect x="206" y="84" width="156" height="42" fill="#b97a56" fill-opacity="0.28" stroke="#8c5a3c" stroke-width="1" pointer-events="none" />
+            <rect x="326" y="36" width="40" height="46" fill="#cbd5e1" stroke="#475569" stroke-width="1.4" pointer-events="none" />
+            <text x="346" y="62" text-anchor="middle" class="bp-dim">SHED</text>
+            <text x="135" y="72" text-anchor="middle" class="bp-label">ALFRESCO PATIO</text>
+            <text x="135" y="86" text-anchor="middle" class="bp-dim">23' 4" × 8' 4" (Deck + Pavers)</text>
+
+            <!-- Outer First Floor Shell (x=30..366, y=126..402) -->
+            <rect x="30" y="126" width="336" height="276" fill="#ffffff" stroke="#1e293b" stroke-width="3" />
+
+            <!-- Kitchen & Peninsula (x=30..196, y=126..252) -->
+            <rect class="fp-room-zone" data-fp-room="kitchen" x="32" y="128" width="164" height="122"
+              fill="#e9c46a" fill-opacity="0.24" stroke="#b07d3b" stroke-width="1.5" />
+            <!-- U-Counters -->
+            <path d="M32 128 H194 V196 H162 V154 H62 V232 H32 Z" fill="#1e293b" fill-opacity="0.14" pointer-events="none" />
+            <text x="112" y="182" text-anchor="middle" class="bp-label">KITCHEN (U-Layout)</text>
+            <text x="112" y="196" text-anchor="middle" class="bp-dim">11' 3" × 7' 6" · &lt;$5k Plan</text>
+
+            <!-- Dining Room (x=196..364, y=128..236) -->
+            <rect class="fp-room-zone" data-fp-room="dining" x="196" y="128" width="168" height="108"
+              fill="#94a3b8" fill-opacity="0.18" stroke="#64748b" stroke-width="1.2" />
+            <text x="280" y="178" text-anchor="middle" class="bp-label">DINING ROOM</text>
+            <text x="280" y="192" text-anchor="middle" class="bp-dim">11' 4" × 8' 9"</text>
+
+            <!-- Living Room (x=196..364, y=236..400) -->
+            <rect class="fp-room-zone selected" data-fp-room="living" x="196" y="236" width="168" height="164"
+              fill="#52b788" fill-opacity="0.24" stroke="#2d6a4f" stroke-width="1.6" />
+            <text x="282" y="314" text-anchor="middle" class="bp-label">LIVING ROOM</text>
+            <text x="282" y="328" text-anchor="middle" class="bp-dim">11' 4" × 14' 1" (Beamed)</text>
+
+            <!-- Highlighted 140.75" Custom Media Wall Strip along x=196 -->
+            <line x1="196" y1="220" x2="196" y2="366" stroke="#9b5337" stroke-width="5" />
+            <text x="204" y="266" class="bp-dim" fill="#7c3f23" font-weight="700">← 140.75" Media Wall</text>
+
+            <!-- Bath 1 + Pantries + Under-Stair Laundry (x=32..194, y=220..356) -->
+            <rect class="fp-room-zone" data-fp-room="bath1" x="124" y="220" width="70" height="122"
+              fill="#94a3b8" fill-opacity="0.2" stroke="#475569" stroke-width="1.4" />
+            <text x="159" y="240" text-anchor="middle" class="bp-dim">P'TRY ×2</text>
+            <line x1="124" y1="252" x2="194" y2="252" stroke="#334155" stroke-width="1.5" />
+            <text x="159" y="294" text-anchor="middle" class="bp-label">BATH 1</text>
+            <text x="159" y="308" text-anchor="middle" class="bp-dim">4' 3" × 6' 8"</text>
+
+            <rect class="fp-room-zone" data-fp-room="bath1" x="32" y="280" width="60" height="58"
+              fill="#cbd5e1" fill-opacity="0.28" stroke="#64748b" stroke-width="1.2" />
+            <text x="62" y="311" text-anchor="middle" class="bp-dim">LAUNDRY</text>
+
+            <!-- L-Stairs & Entry -->
+            <rect x="32" y="340" width="74" height="60" fill="#f1f5f9" stroke="#64748b" stroke-width="1" pointer-events="none" />
+            <text x="69" y="374" text-anchor="middle" class="bp-dim">L-STAIRS ↑</text>
+            <text x="150" y="386" text-anchor="middle" class="bp-dim">ENTRY</text>
+
+            <!-- ================= SECOND FLOOR (Right: x=440..790) ================= -->
+            <text x="440" y="22" class="bp-head">SECOND FLOOR + BALCONY (~555 sq ft)</text>
+
+            <!-- Primary Pergola Balcony (x=608..776, y=72..116) -->
+            <rect class="fp-room-zone" data-fp-room="primary" x="608" y="72" width="168" height="44"
+              fill="#cbd5e1" fill-opacity="0.3" stroke="#475569" stroke-width="1.6" />
+            <text x="692" y="98" text-anchor="middle" class="bp-dim">PERGOLA BALCONY (11' 8" × 3' 8")</text>
+
+            <!-- Outer Second Floor Shell (x=440..776, y=116..402) -->
+            <rect x="440" y="116" width="336" height="286" fill="#ffffff" stroke="#1e293b" stroke-width="3" />
+
+            <!-- Bedroom 2 (NW: x=442..576, y=118..244) -->
+            <rect class="fp-room-zone" data-fp-room="bedrooms23" x="442" y="118" width="134" height="126"
+              fill="#93c5fd" fill-opacity="0.18" stroke="#475569" stroke-width="1.4" />
+            <text x="509" y="178" text-anchor="middle" class="bp-label">BEDROOM 2</text>
+            <text x="509" y="192" text-anchor="middle" class="bp-dim">8' 10" × 10' 3"</text>
+
+            <!-- Shared Closet Strip (x=576..610, y=118..244) -->
+            <rect x="576" y="118" width="34" height="126" fill="#f8fafc" stroke="#64748b" stroke-width="1.2" pointer-events="none" />
+            <text x="593" y="184" text-anchor="middle" class="bp-dim" transform="rotate(-90 593 184)">CLOSETS</text>
+
+            <!-- Primary Bedroom (NE: x=610..774, y=118..250) -->
+            <rect class="fp-room-zone" data-fp-room="primary" x="610" y="118" width="164" height="132"
+              fill="#c4b5fd" fill-opacity="0.16" stroke="#475569" stroke-width="1.5" />
+            <text x="692" y="178" text-anchor="middle" class="bp-label">PRIMARY BEDROOM</text>
+            <text x="692" y="193" text-anchor="middle" class="bp-dim">10' 11" × 10' 10" + 2 Closets</text>
+
+            <!-- Closets between Primary & Bedroom 3 (x=630..774, y=250..280) -->
+            <rect x="630" y="250" width="144" height="30" fill="#f8fafc" stroke="#64748b" stroke-width="1.2" pointer-events="none" />
+            <text x="702" y="269" text-anchor="middle" class="bp-dim">PRIMARY &amp; BED 3 CLOSETS</text>
+
+            <!-- Bedroom 3 (SE: x=610..774, y=280..400) -->
+            <rect class="fp-room-zone" data-fp-room="bedrooms23" x="610" y="280" width="164" height="120"
+              fill="#93c5fd" fill-opacity="0.18" stroke="#475569" stroke-width="1.4" />
+            <text x="692" y="338" text-anchor="middle" class="bp-label">BEDROOM 3</text>
+            <text x="692" y="352" text-anchor="middle" class="bp-dim">11' 0" × 9' 11"</text>
+
+            <!-- 2nd Floor Full Bathroom (x=520..610, y=280..400) -->
+            <rect class="fp-room-zone" data-fp-room="bath2" x="520" y="280" width="90" height="120"
+              fill="#d6ccc2" fill-opacity="0.34" stroke="#475569" stroke-width="1.4" />
+            <text x="565" y="334" text-anchor="middle" class="bp-label">BATH 2</text>
+            <text x="565" y="348" text-anchor="middle" class="bp-dim">4' 7" × 9' 11"</text>
+            <text x="565" y="388" text-anchor="middle" class="bp-dim">Walk-In Shower</text>
+
+            <!-- Open Stairwell (x=442..520, y=280..400) -->
+            <rect x="442" y="280" width="78" height="120" fill="#f1f5f9" stroke="#64748b" stroke-width="1" pointer-events="none" />
+            <text x="481" y="342" text-anchor="middle" class="bp-dim">STAIRS ↓</text>
+          </svg>
+        </div>
+
+        <div class="floorplan-ref-box">
+          <img src="assets/photos/floorplan-2story-clean.jpg" alt="Architectural 2-story floor plan drawing" />
+          <p class="inspector-summary">
+            Architectural 1st &amp; 2nd floor reference plan (sanitized with all personal address &amp; listing identifiers removed). Click any shaded room on the left blueprint to fly the 3D camera directly into that space.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Detailed Renovation Project Dossiers -->
+    <section id="projects-section" class="section-block" aria-label="Renovation Project Dossiers">
+      <div class="section-heading-row">
+        <h2>Renovation Project Dossiers, SKUs &amp; Build Specs</h2>
+        <p>Complete material bills, verified dimensions, and remaining finishing checklists</p>
+      </div>
+
+      <div class="projects-grid">
+        <!-- Project 01: Living Room Media Wall -->
+        <article class="panel-surface project-card">
+          <div class="project-card-top">
+            <div>
+              <h3>Project 01 &mdash; Living Room Custom Built-In Media Wall</h3>
+              <p class="project-meta">Envelope: 81.00&Prime; H &times; ~140.75&Prime; W &middot; Open Left TV Bay: 93.0&Prime; W &times; 56.5&Prime; H</p>
+            </div>
+            <span class="status-pill done">Installed (Final Finishing)</span>
+          </div>
+
+          <p class="inspector-summary">
+            Floor-standing <code>2&times;2</code> stack of four 69&Prime; Matte White marble-onyx TV consoles wrapped in a single ripped &amp; 45&deg;-mitered IKEA EKBACKEN Light Oak waterfall countertop, topped with trimmed right-side Art3d fluted oak acoustic slats, a 2-coat Color Atelier mineral limewash backdrop, and a flush-mounted 65&Prime; Art Gallery TV.
+          </p>
+
+          <div class="data-table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Component</th>
+                  <th>Model / Finish</th>
+                  <th>Exact Spec / As-Built Note</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>4&times; Consoles</strong></td>
+                  <td>Meble Furniture Onyx 69&Prime; (<code>#43651346</code>)</td>
+                  <td><code>68.90&Prime; W &times; 11.80&Prime; H &times; 12.60&Prime; D</code> ea. &rarr; <code>137.80&Prime; &times; 23.60&Prime;</code> stack</td>
+                </tr>
+                <tr>
+                  <td><strong>Waterfall Wrap</strong></td>
+                  <td>IKEA EKBACKEN Light Oak (<code>006.338.18</code>)</td>
+                  <td>Ripped &ldquo;hotdog&rdquo; to <code>12.75&Prime; D</code>; 2&times; <code>70.03&Prime;</code> tops + 2&times; <code>24.73&Prime;</code> 45&deg; legs</td>
+                </tr>
+                <tr>
+                  <td><strong>Acoustic Slats</strong></td>
+                  <td>Art3d Wood Slat 2-Pack (<code>44707119</code>)</td>
+                  <td>Trimmed <code>38.23&Prime;</code> off <code>94.5&Prime;</code> &rarr; <code>48.0&Prime; W &times; 56.28&Prime; H</code> on right</td>
+                </tr>
+                <tr>
+                  <td><strong>Limewash Wall</strong></td>
+                  <td>Color Atelier Mineral Lime Paint</td>
+                  <td>Mineral Primer + Coat 1 <code>Linen Beige</code> + Coat 2 <code>Habitat</code> (12h+ cure)</td>
+                </tr>
+                <tr>
+                  <td><strong>Art Gallery TV</strong></td>
+                  <td>Walmart <code>onn.</code> 65&Prime; The Fresco (<code>65SA4VSB1W</code>)</td>
+                  <td><code>59.1&Prime; &times; 34.5&Prime; &times; 1.6&Prime;</code> (<code>60.2 lbs</code>); bare <code>1/4&Prime;-20</code> SnapToggles (no washers)</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="checklist-box">
+            <h4>Remaining Finishing Punch List</h4>
+            <ul>
+              <li><strong>45&deg; Waterfall Miter Glue-Up:</strong> 2-coat Titebond III &ldquo;glue sizing&rdquo; (thin pore-sealing coat &rarr; 3&ndash;5 min tack &rarr; full coat + painter&rsquo;s tape; leave unglued from white consoles).</li>
+              <li><strong>Flush Cabinet Lock &amp; Rear Spacers:</strong> Cut <code>~1/2&Prime;&ndash;5/8&Prime;</code> scrap-wood wall spacers behind upper consoles + <code>&le; 1&Prime;</code> interior cabinet-to-cabinet screws.</li>
+              <li><strong>Continuous Rear-Gap Backlight:</strong> Add <code>24V</code> dotless COB warm-white (<code>2700K&ndash;3000K</code>, CRI 90+) LED strip inside a <code>~16mm</code> milky frosted aluminum diffuser channel.</li>
+            </ul>
+          </div>
+
+          <div>
+            <a id="btn-open-media-wall-subpage" class="inspector-cta" href="./media-wall/index.html">
+              Launch Dedicated Media Wall 3D Joinery &amp; EKBACKEN Cut-Map &rarr;
+            </a>
+          </div>
+        </article>
+
+        <!-- Project 02: Kitchen Two-Tone White Oak Remodel -->
+        <article class="panel-surface project-card">
+          <div class="project-card-top">
+            <div>
+              <h3>Project 02 &mdash; Kitchen Two-Tone White Oak Remodel</h3>
+              <p class="project-meta">Target Budget: &lt; $5,000 DIY &middot; U-Shaped Framed Boxes + 2-Stool Peninsula</p>
+            </div>
+            <span class="status-pill plan">In Planning</span>
+          </div>
+
+          <p class="inspector-summary">
+            High-impact cosmetic and functional refresh preserving existing U-shaped framed cabinet carcasses, appliances, plumbing, and the dropped white structural ceiling beam while visually connecting the kitchen to the light-oak hallway pantry and living room waterfall wrap.
+          </p>
+
+          <div class="data-table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Scope Area</th>
+                  <th>Planned Specification</th>
+                  <th>Design &amp; Safety Rationale</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>Lower Refacing</strong></td>
+                  <td>~15&ndash;17 custom 5-piece beveled-Shaker rift white oak doors/drawers</td>
+                  <td>Full-overlay w/ Blum Compact Blumotion <code>1-3/8&Prime;</code> hinges, <code>1/4&Prime;</code> oak end/toe-kick cladding &amp; brass pulls</td>
+                </tr>
+                <tr>
+                  <td><strong>Upper Cabinets</strong></td>
+                  <td>Keep ~14 existing white 5-piece Shaker uppers + dropped white beam</td>
+                  <td>Preserves ceiling brightness &amp; cuts custom door cost by ~50% (swap knobs to brushed brass)</td>
+                </tr>
+                <tr>
+                  <td><strong>Workstation Sink</strong></td>
+                  <td>Widest tight-radius single-bowl stainless sink (<code>~7.5&Prime;&ndash;8&Prime;</code> deep)</td>
+                  <td>Maximizes pan-washing width inside existing sink base with zero cabinet divider notching</td>
+                </tr>
+                <tr>
+                  <td><strong>Countertops</strong></td>
+                  <td>Prefab warm quartz (NSF 51 / GREENGUARD Gold) vs. matte laminate</td>
+                  <td>Zero PFAS sealers, non-porous food safety, and <code>+2.5&Prime;</code> peninsula overhang flush w/ beam pilaster</td>
+                </tr>
+                <tr>
+                  <td><strong>Tile &amp; Lighting</strong></td>
+                  <td>Warm-white ceramic subway tile + brass dome pendants + <code>3000K</code> LEDs</td>
+                  <td>Replaces busy dark mosaic &amp; cool <code>5000K</code> lighting with warm diffused illumination</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="checklist-box">
+            <h4>Next Kickoff Measurements</h4>
+            <ul>
+              <li>Tape-measure exact interior clear width of existing sink base cabinet to lock single-bowl workstation sink SKU.</li>
+              <li>Log exact face-frame opening widths/heights for all ~15&ndash;17 lower doors &amp; drawer fronts for custom white-oak door quote.</li>
+              <li>Compare prefab warm quartz slab + fabricator cutout quote vs. DIY matte laminate + under-beam <code>~6.5&Prime;&ndash;7&Prime;</code> oak shelf pocket.</li>
+            </ul>
+          </div>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <span>Home 3D Model &amp; DIY Renovation Hub &middot; Built with Three.js PBR WebGL</span>
+    <span>All personal location identifiers &amp; image metadata scrubbed for privacy</span>
+  </footer>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
