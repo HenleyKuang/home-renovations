@@ -999,7 +999,8 @@ function flyToRoom(roomId) {
     startTarget: controls.target.clone(),
     endPos,
     endTarget,
-    t: 0
+    startTime: performance.now(),
+    duration: 420
   };
   requestRender();
 }
@@ -1161,6 +1162,7 @@ function initControls() {
   });
 
   controls.addEventListener("change", () => {
+    if (inTick) return;
     updateCutawayWalls();
     requestRender();
   });
@@ -1183,14 +1185,18 @@ new ResizeObserver(handleResize).observe(stageEl);
 // ============================================================================
 const prevCamPos = new THREE.Vector3();
 const prevTarget = new THREE.Vector3();
+let inTick = false;
 
 function tick() {
   rafId = 0;
+  inTick = true;
   let moving = false;
 
-  // Smooth Floor 2 explode transition (refresh shadow map once upon arrival)
-  if (Math.abs(floor2Group.position.y - targetF2Y) > 0.25) {
-    floor2Group.position.y += (targetF2Y - floor2Group.position.y) * 0.18;
+  // Smooth Floor 2 explode transition (snap immediately if Floor 2 is hidden)
+  if (!floor2Group.visible) {
+    floor2Group.position.y = targetF2Y;
+  } else if (Math.abs(floor2Group.position.y - targetF2Y) > 0.5) {
+    floor2Group.position.y += (targetF2Y - floor2Group.position.y) * 0.28;
     moving = true;
   } else if (floor2Group.position.y !== targetF2Y) {
     floor2Group.position.y = targetF2Y;
@@ -1198,23 +1204,27 @@ function tick() {
     moving = true;
   }
 
-  // Smooth camera flight
+  // Time-based 420ms camera flight
   if (camAnim) {
-    camAnim.t = Math.min(1, camAnim.t + 0.08);
-    const ease = 1 - Math.pow(1 - camAnim.t, 3);
+    const t = Math.min(1, (performance.now() - camAnim.startTime) / camAnim.duration);
+    const ease = 1 - Math.pow(1 - t, 3);
     camera.position.lerpVectors(camAnim.startPos, camAnim.endPos, ease);
     controls.target.lerpVectors(camAnim.startTarget, camAnim.endTarget, ease);
     updateCutawayWalls();
-    moving = true;
-    if (camAnim.t >= 1) camAnim = null;
+    if (t >= 1) {
+      camAnim = null;
+      needsRender = true;
+    } else {
+      moving = true;
+    }
   }
 
   prevCamPos.copy(camera.position);
   prevTarget.copy(controls.target);
   controls.update();
   if (
-    prevCamPos.distanceToSquared(camera.position) > 1e-4 ||
-    prevTarget.distanceToSquared(controls.target) > 1e-4
+    prevCamPos.distanceToSquared(camera.position) > 1e-3 ||
+    prevTarget.distanceToSquared(controls.target) > 1e-3
   ) {
     moving = true;
   }
@@ -1224,7 +1234,8 @@ function tick() {
     needsRender = false;
   }
 
-  if (moving) {
+  inTick = false;
+  if (moving && !rafId) {
     rafId = requestAnimationFrame(tick);
   }
 }
